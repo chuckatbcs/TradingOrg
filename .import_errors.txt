@@ -1,0 +1,135 @@
+### ___________  tests/test_alpha_vantage_hardening.py ____________
+--- tests\test_alpha_vantage_hardening.py:8: in <module>
+
+### ______________  tests/test_analyst_execution.py _______________
+--- tests\test_analyst_execution.py:3: in <module>
+
+### _____________  tests/test_analyze_model_verify.py _____________
+--- tests\test_analyze_model_verify.py:5: in <module>
+
+### ______________  tests/test_checkpoint_resume.py _______________
+--- tests\test_checkpoint_resume.py:9: in <module>
+
+### _________________  tests/test_cli_commands.py _________________
+--- tests\test_cli_commands.py:12: in <module>
+
+### ____________  tests/test_cli_config_precedence.py _____________
+--- tests\test_cli_config_precedence.py:12: in <module>
+
+### ________________  tests/test_cli_no_console.py ________________
+--- tests\test_cli_no_console.py:13: in <module>
+
+### _____________  tests/test_cli_symbol_handling.py ______________
+--- tests\test_cli_symbol_handling.py:10: in <module>
+
+### ________________  tests/test_context_budget.py ________________
+--- tests\test_context_budget.py:3: in <module>
+
+### _______________  tests/test_date_boundaries.py ________________
+--- tests\test_date_boundaries.py:10: in <module>
+
+### ______________  tests/test_firm_screen_queue.py _______________
+--- tests\test_firm_screen_queue.py:9: in <module>
+
+### ______________  tests/test_firm_user_settings.py ______________
+--- tests\test_firm_user_settings.py:8: in <module>
+
+### ________________  tests/test_firm_watchlist.py ________________
+--- tests\test_firm_watchlist.py:8: in <module>
+
+### _____________________  tests/test_fred.py _____________________
+--- tests\test_fred.py:14: in <module>
+
+### ________________  tests/test_i18n_coverage.py _________________
+--- tests\test_i18n_coverage.py:13: in <module>
+
+### _____________  tests/test_instrument_identity.py ______________
+--- tests\test_instrument_identity.py:10: in <module>
+
+### __________________  tests/test_llm_launch.py __________________
+--- tests\test_llm_launch.py:2: in <module>
+
+### _________________  tests/test_llm_recovery.py _________________
+--- tests\test_llm_recovery.py:9: in <module>
+
+### __________________  tests/test_llm_verify.py __________________
+--- tests\test_llm_verify.py:3: in <module>
+
+### ________________  tests/test_llm_verify_api.py ________________
+--- tests\test_llm_verify_api.py:3: in <module>
+
+### ____________  tests/test_market_data_validator.py _____________
+--- tests\test_market_data_validator.py:8: in <module>
+
+### ____________  tests/test_market_date_validation.py ____________
+--- tests\test_market_date_validation.py:7: in <module>
+
+### __________________  tests/test_memory_log.py __________________
+--- tests\test_memory_log.py:10: in <module>
+
+### _______________  tests/test_model_resolution.py _______________
+--- tests\test_model_resolution.py:2: in <module>
+
+### ________________  tests/test_news_lookahead.py ________________
+--- tests\test_news_lookahead.py:12: in <module>
+
+### _______________  tests/test_no_data_handling.py _______________
+--- tests\test_no_data_handling.py:17: in <module>
+
+### __________  tests/test_openrouter_free_guardrails.py __________
+--- tests\test_openrouter_free_guardrails.py:6: in <module>
+
+### _______________  tests/test_openrouter_tools.py _______________
+--- tests\test_openrouter_tools.py:6: in <module>
+
+### __________________  tests/test_polymarket.py __________________
+--- tests\test_polymarket.py:15: in <module>
+
+### _______________  tests/test_reddit_fallback.py ________________
+--- tests\test_reddit_fallback.py:12: in <module>
+
+### ____________  tests/test_safe_ticker_component.py _____________
+--- tests\test_safe_ticker_component.py:8: in <module>
+
+### ______________  tests/test_signal_processing.py _______________
+--- tests\test_signal_processing.py:13: in <module>
+
+### ____________  tests/test_stockstats_date_column.py ____________
+--- tests\test_stockstats_date_column.py:12: in <module>
+
+### ____________  tests/test_stocktwits_resilience.py _____________
+--- tests\test_stocktwits_resilience.py:12: in <module>
+
+### ______________  tests/test_structured_reports.py ______________
+--- tests\test_structured_reports.py:5: in <module>
+
+### __________  tests/test_symbol_normalization_paths.py __________
+--- tests\test_symbol_normalization_paths.py:10: in <module>
+
+### _________________  tests/test_symbol_utils.py _________________
+--- tests\test_symbol_utils.py:7: in <module>
+
+### ____________  tests/test_ticker_symbol_handling.py ____________
+--- tests\test_ticker_symbol_handling.py:6: in <module>
+
+### _______________  tests/test_tool_efficiency.py ________________
+--- tests\test_tool_efficiency.py:4: in <module>
+
+### ________________  tests/test_vendor_errors.py _________________
+--- tests\test_vendor_errors.py:13: in <module>
+
+### ________________  tests/test_vendor_routing.py ________________
+--- tests\test_vendor_routing.py:16: in <module>
+
+### _______________  tests/test_web_recur_limit.py ________________
+--- tests\test_web_recur_limit.py:3: in <module>
+
+### ________________  tests/test_web_run_resume.py ________________
+--- tests\test_web_run_resume.py:6: in <module>
+
+### ____________  tests/test_web_structured_reports.py ____________
+--- tests\test_web_structured_reports.py:5: in <module>
+
+### __________  tests/test_yfinance_stale_ohlcv_guard.py __________
+--- tests\test_yfinance_stale_ohlcv_guard.py:16: in <module>
+

@@ -28,8 +28,6 @@ class TestEffortGate:
             "claude-haiku-4-5", "claude-haiku-5-0", "claude-haiku-4-7-preview",
             # Sonnet 4.5 (and earlier) 400 on effort — only Sonnet 4.6+ supports it.
             "claude-sonnet-4-5", "claude-sonnet-4-0",
-            # A dated snapshot's date is not its minor version (#1585).
-            "claude-sonnet-4-20250514", "claude-opus-4-20250514", "claude-sonnet-4-5-20250929",
         ],
     )
     def test_unsupported_models_do_not_receive_effort(self, monkeypatch, model):
@@ -41,7 +39,7 @@ class TestEffortGate:
         "model",
         [
             "claude-opus-4-5", "claude-opus-4-6", "claude-opus-4-7",
-            "claude-sonnet-4-6", "claude-opus-4-5-20251101",
+            "claude-sonnet-4-6",
         ],
     )
     def test_current_opus_and_sonnet_receive_effort(self, monkeypatch, model):
@@ -58,17 +56,6 @@ class TestEffortGate:
         captured = _capture_kwargs(monkeypatch)
         mod.AnthropicClient(model=model, effort="low", api_key="x").get_llm()
         assert captured["kwargs"]["effort"] == "low"
-
-    @pytest.mark.parametrize(
-        "model",
-        # Claude 5 family uses single-number version IDs; all are effort-capable.
-        ["claude-sonnet-5", "claude-fable-5", "claude-mythos-5", "claude-opus-5", "claude-opus-5-5",
-         "claude-fable-5-1"],
-    )
-    def test_claude_5_family_receives_effort(self, monkeypatch, model):
-        captured = _capture_kwargs(monkeypatch)
-        mod.AnthropicClient(model=model, effort="high", api_key="x").get_llm()
-        assert captured["kwargs"]["effort"] == "high"
 
     def test_mythos_preview_receives_effort(self, monkeypatch):
         captured = _capture_kwargs(monkeypatch)

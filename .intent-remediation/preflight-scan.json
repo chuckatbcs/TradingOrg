@@ -1,0 +1,370 @@
+{
+  "project_root": "C:\\Users\\cblac\\TradingOrg",
+  "total_files": 303,
+  "files_by_extension": {
+    ".py": 258,
+    ".png": 10,
+    ".md": 7,
+    ".yml": 7,
+    ".txt": 7,
+    "noext": 6,
+    ".example": 3,
+    ".ps1": 3,
+    ".toml": 1,
+    ".svg": 1
+  },
+  "instruction_files": [
+    ".env.example",
+    ".env.firm.example"
+  ],
+  "governance_files": [
+    ".venv\\Lib\\site-packages\\anthropic\\lib\\google_cloud\\README.md",
+    ".venv\\Lib\\site-packages\\langchain_experimental\\cpal\\README.md",
+    ".venv\\Lib\\site-packages\\langsmith\\cli\\README.md",
+    ".venv\\Lib\\site-packages\\langsmith\\sandbox\\README.md",
+    ".venv\\Lib\\site-packages\\openai\\_vendor\\httpx_aiohttp\\README.md",
+    ".venv\\Lib\\site-packages\\openai\\lib\\live\\README.md",
+    ".venv\\Lib\\site-packages\\openai\\lib\\responses_websocket\\README.md",
+    ".venv\\Lib\\site-packages\\playhouse\\README.md",
+    "CHANGELOG.md",
+    "README.md"
+  ],
+  "manifests": [
+    ".venv\\Lib\\site-packages\\pandas\\pyproject.toml",
+    "Dockerfile",
+    "docker-compose.yml",
+    "pyproject.toml"
+  ],
+  "hotspots": [
+    {
+      "file": "cli\\announcements.py",
+      "line": 1,
+      "label": "empty pass block",
+      "snippet": "import getpass"
+    },
+    {
+      "file": "cli\\updates.py",
+      "line": 103,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "cli\\updates.py",
+      "line": 109,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "cli\\updates.py",
+      "line": 114,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "firm\\config.py",
+      "line": 29,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_alpha_vantage_hardening.py",
+      "line": 16,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_cache_writes.py",
+      "line": 113,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_cache_writes.py",
+      "line": 128,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_checkpoint_lifecycle.py",
+      "line": 100,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_checkpoint_lifecycle.py",
+      "line": 131,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_cli_memory_log.py",
+      "line": 76,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_cli_memory_log.py",
+      "line": 85,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_cli_memory_log.py",
+      "line": 113,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_cli_no_console.py",
+      "line": 31,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_date_boundaries.py",
+      "line": 21,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_graph_end_to_end.py",
+      "line": 68,
+      "label": "NotImplementedError",
+      "snippet": "raise NotImplementedError"
+    },
+    {
+      "file": "tests\\test_llm_verify.py",
+      "line": 13,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_memory_log.py",
+      "line": 736,
+      "label": "NotImplementedError",
+      "snippet": "llm.with_structured_output.side_effect = NotImplementedError(\"provider unsupported\")"
+    },
+    {
+      "file": "tests\\test_portfolio_context.py",
+      "line": 178,
+      "label": "NotImplementedError",
+      "snippet": "raise NotImplementedError  # force the free-text path"
+    },
+    {
+      "file": "tests\\test_post_screen.py",
+      "line": 276,
+      "label": "NotImplementedError",
+      "snippet": "raise NotImplementedError"
+    },
+    {
+      "file": "tests\\test_prompt_integrity.py",
+      "line": 69,
+      "label": "NotImplementedError",
+      "snippet": "raise NotImplementedError"
+    },
+    {
+      "file": "tests\\test_rating_integrity.py",
+      "line": 196,
+      "label": "NotImplementedError",
+      "snippet": "raise NotImplementedError  # force the free-text path"
+    },
+    {
+      "file": "tests\\test_rating_integrity.py",
+      "line": 129,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_rating_integrity.py",
+      "line": 141,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_rating_integrity.py",
+      "line": 144,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_structured_agents.py",
+      "line": 209,
+      "label": "NotImplementedError",
+      "snippet": "llm.with_structured_output.side_effect = NotImplementedError(\"provider unsupported\")"
+    },
+    {
+      "file": "tests\\test_structured_agents.py",
+      "line": 281,
+      "label": "NotImplementedError",
+      "snippet": "llm.with_structured_output.side_effect = NotImplementedError(\"provider unsupported\")"
+    },
+    {
+      "file": "tests\\test_structured_agents.py",
+      "line": 397,
+      "label": "NotImplementedError",
+      "snippet": "llm.with_structured_output.side_effect = NotImplementedError(\"provider unsupported\")"
+    },
+    {
+      "file": "tests\\test_yahoo_rate_limit.py",
+      "line": 149,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_yahoo_snapshot.py",
+      "line": 112,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tests\\test_yfinance_stale_ohlcv_guard.py",
+      "line": 74,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\backtest.py",
+      "line": 179,
+      "label": "TODO placeholder",
+      "snippet": "todo = [cell for cell in cells if cell not in done]"
+    },
+    {
+      "file": "tradingagents\\backtest.py",
+      "line": 180,
+      "label": "TODO placeholder",
+      "snippet": "result.skipped = len(cells) - len(todo)"
+    },
+    {
+      "file": "tradingagents\\backtest.py",
+      "line": 181,
+      "label": "TODO placeholder",
+      "snippet": "for index, (ticker, date) in enumerate(todo, 1):"
+    },
+    {
+      "file": "tradingagents\\backtest.py",
+      "line": 183,
+      "label": "TODO placeholder",
+      "snippet": "progress(index, len(todo), ticker, date)"
+    },
+    {
+      "file": "tradingagents\\agents\\post_screen.py",
+      "line": 116,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\agents\\structured.py",
+      "line": 50,
+      "label": "NotImplementedError",
+      "snippet": "except (NotImplementedError, AttributeError) as exc:"
+    },
+    {
+      "file": "tradingagents\\graph\\checkpointer.py",
+      "line": 97,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\llm_clients\\base_client.py",
+      "line": 57,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\llm_clients\\base_client.py",
+      "line": 62,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\llm_clients\\chatgpt_auth.py",
+      "line": 302,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\llm_clients\\openai_client.py",
+      "line": 45,
+      "label": "NotImplementedError",
+      "snippet": "raise NotImplementedError("
+    },
+    {
+      "file": "tradingagents\\dataflows\\vendors\\polymarket.py",
+      "line": 65,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\dataflows\\vendors\\alpha_vantage\\common.py",
+      "line": 25,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\dataflows\\vendors\\alpha_vantage\\common.py",
+      "line": 67,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "firm\\backtest\\hybrid_backtest.py",
+      "line": 237,
+      "label": "empty pass block",
+      "snippet": "and llm_pass"
+    },
+    {
+      "file": "firm\\backtest\\hybrid_backtest.py",
+      "line": 252,
+      "label": "empty pass block",
+      "snippet": "return quant_pass"
+    },
+    {
+      "file": "firm\\backtest\\hybrid_backtest.py",
+      "line": 254,
+      "label": "empty pass block",
+      "snippet": "return llm_pass"
+    },
+    {
+      "file": "firm\\backtest\\hybrid_backtest.py",
+      "line": 255,
+      "label": "empty pass block",
+      "snippet": "return fused_pass"
+    },
+    {
+      "file": "firm\\ops\\screen_queue.py",
+      "line": 15,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "firm\\universe\\watchlist.py",
+      "line": 141,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "docs\\superpowers\\plans\\2026-07-24-dynamic-model-picker.md",
+      "line": 1009,
+      "label": "TODO placeholder",
+      "snippet": "- No TBD/TODO left in task steps."
+    },
+    {
+      "file": "docs\\superpowers\\plans\\2026-07-24-dynamic-model-picker.md",
+      "line": 477,
+      "label": "empty pass block",
+      "snippet": "def raise_for_status(self): pass"
+    }
+  ],
+  "archetypes": [
+    "[AGENTIC_AI]",
+    "[TRANSACTIONAL_FINTECH]",
+    "[CLI_SDK_LIB]",
+    "[WEB_SAAS]",
+    "[DATA_MEDIA_PIPELINE]"
+  ],
+  "commands": {
+    "cli": [
+      "tradingagents"
+    ]
+  }
+}

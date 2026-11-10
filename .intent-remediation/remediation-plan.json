@@ -1,0 +1,362 @@
+{
+  "project": "TradingOrg Agent Trading Firm",
+  "generated_at": "2026-11-10T04:00:00Z",
+  "packages": [
+    {
+      "id": "PKG-SEC-001",
+      "wave": 0,
+      "priority": "P0",
+      "specialty": "security",
+      "title": "Code-enforce live-auto-execute guardrail",
+      "finding_ids": ["P0-004"],
+      "files_owned": ["firm/config.py"],
+      "must_not_change": ["tradingagents/"],
+      "implementation_steps": [
+        "Add FIRM_MIN_PAPER_DAYS=60 and FIRM_REQUIRE_POSITIVE_ABLATION env defaults to FirmConfig",
+        "Add function paper_trading_days_count() reading firm.db executions table with status=filled and mode=paper",
+        "Add function ablation_positive() reading firm.db lessons/reviewer ablation flag",
+        "In FirmConfig.can_auto_execute() (or execute_fused_run), refuse live mode unless allow_live_auto_execute=true AND paper days >= 60 AND ablation positive",
+        "Raise clear error if guard blocks live attempt"
+      ],
+      "acceptance_criteria": [
+        "can_auto_execute() returns False when allow_live_auto_execute=false (default)",
+        "can_auto_execute() returns False when paper days < 60 even if flag flipped",
+        "can_auto_execute() returns False when ablation not positive",
+        "No .env secrets printed or logged"
+      ],
+      "verification_commands": [
+        "python -c \"from firm.config import FIRM_CONFIG; print(FIRM_CONFIG.can_auto_execute())\"  # expect False with default .env",
+        "python -c \"from firm.storage.db import FirmDB; db=FirmDB(); print(len(db.list_executions()))\"  # expect 0 -> guard blocks live"
+      ],
+      "rollback_plan": "git revert the single config.py change; .env unchanged",
+      "effort": "M",
+      "depends_on": [],
+      "recommended_tier": "Tier 1"
+    },
+    {
+      "id": "PKG-TEST-001",
+      "wave": 0,
+      "priority": "P0",
+      "specialty": "tests",
+      "title": "Fix broken test suite imports (45 collection errors)",
+      "finding_ids": ["P0-001"],
+      "files_owned": ["tests/"],
+      "must_not_change": ["tradingagents/", "firm/"],
+      "implementation_steps": [
+        "Survey each failing test's imports vs upstream v0.7.1 vendor paths (vendors.alpha_vantage, vendors.yahoo, etc.)",
+        "Rewrite imports to match upstream v0.7.1 module layout",
+        "pip install test extras: fastapi, httpx",
+        "Run pytest --collect-only to confirm 0 collection errors",
+        "Run full suite; mark network-dependent tests with pytest.mark.network"
+      ],
+      "acceptance_criteria": [
+        "pytest tests/ --collect-only returns 0 errors",
+        "990 tests collected, 0 collection errors",
+        "Offline tests pass without network/API keys"
+      ],
+      "verification_commands": [
+        ".venv/Scripts/python.exe -m pytest tests/ --collect-only -q --tb=no -p no:cacheprovider",
+        ".venv/Scripts/python.exe -m pytest tests/ -q --tb=short -p no:cacheprovider -m \"not network\""
+      ],
+      "rollback_plan": "git checkout tests/ to restore pre-fix state",
+      "effort": "M",
+      "depends_on": [],
+      "recommended_tier": "Tier 2"
+    },
+    {
+      "id": "PKG-EXEC-001",
+      "wave": 0,
+      "priority": "P0",
+      "specialty": "backend",
+      "title": "Validate Alpaca paper credentials + guard execution path",
+      "finding_ids": ["P0-002"],
+      "files_owned": ["firm/execution/alpaca.py", "firm/service.py"],
+      "must_not_change": [".env (secrets)", "tradingagents/"],
+      "implementation_steps": [
+        "Add validate_credentials() -> bool that calls Alpaca GET /v2/account and returns ok/false",
+        "Call validate_credentials() at start of execute_fused_run(); block with clear reason if fails",
+        "Log masked result (key prefix only, never full secret)",
+        "Do NOT place any order in this package — credential check only"
+      ],
+      "acceptance_criteria": [
+        "validate_credentials() returns True with valid paper keys",
+        "validate_credentials() returns False with invalid keys (no exception leak)",
+        "execute_fused_run() blocks with reason 'alpaca_credentials_invalid' when validation fails",
+        "No secret values printed"
+      ],
+      "verification_commands": [
+        ".venv/Scripts/python.exe -c \"from firm.execution import alpaca; print(alpaca.validate_credentials())\"  # expect True with saved keys",
+        ".venv/Scripts/python.exe -c \"from firm.service import execute_fused_run; r=execute_fused_run({'fused_signal': {'ticker': 'AAPL', 'fused_pass': False}}); print(r['status'], r['reason'])\"  # expect blocked fused_signal_failed, NO order placed"
+      ],
+      "rollback_plan": "git revert alpaca.py + service.py changes",
+      "effort": "M",
+      "depends_on": [],
+      "recommended_tier": "Tier 1"
+    },
+    {
+      "id": "PKG-SVC-001",
+      "wave": 0,
+      "priority": "P0",
+      "specialty": "infra_cost",
+      "title": "Register scheduler as persistent documented service",
+      "finding_ids": ["P0-003"],
+      "files_owned": ["firm/ops/scheduler.py"],
+      "must_not_change": ["tradingagents/", ".env (secrets)"],
+      "implementation_steps": [
+        "Review scheduler.py job definitions (job_premarket_scan, job_midday_check, job_close_review)",
+        "Add service entry point: python -m firm.ops.scheduler (daemon loop, SIGINT/SIGTERM graceful shutdown)",
+        "Add Windows service registration guidance in runbook.md (NSSM or scheduled task)",
+        "Keep scheduler_enabled default false until user explicitly enables",
+        "Document lifecycle: start/stop/health-check per machine-service policy"
+      ],
+      "acceptance_criteria": [
+        "scheduler daemon starts and registers 3 jobs",
+        "SIGINT/SIGTERM shutdowns cleanly with no orphaned processes",
+        "runbook.md documents service install/start/stop",
+        "scheduler_enabled=false default preserved"
+      ],
+      "verification_commands": [
+        ".venv/Scripts/python.exe -c \"from firm.ops import scheduler; print('jobs:', len(scheduler.JOBS))\"  # expect 3",
+        ".venv/Scripts/python.exe -c \"from firm.ops import scheduler; s=scheduler.start_scheduler(); print('started:', s is not None); scheduler.stop_scheduler(); print('stopped')\"  # expect started: None (scheduler_enabled=False), stopped"
+      ],
+      "rollback_plan": "git revert scheduler.py + config.py; remove service registration",
+      "effort": "M",
+      "depends_on": [],
+      "recommended_tier": "Tier 2"
+    },
+    {
+      "id": "PKG-DISC-001",
+      "wave": 1,
+      "priority": "P1",
+      "specialty": "backend",
+      "title": "Build automated ticker discovery screener → top-5 queue",
+      "finding_ids": ["P1-006"],
+      "files_owned": ["firm/universe/screener.py", "firm/universe/watchlist.py"],
+      "must_not_change": ["tradingagents/", "firm/execution/alpaca.py (auth layer)"],
+      "implementation_steps": [
+        "Implement market_screener() using Alpaca: actives, movers, price >= min_price, volume ratio",
+        "Apply filters: screener_adx_min, screener_rsi_low/high, screener_volume_ratio_min via yfinance",
+        "Score and rank tickers; return top-N (premarket_screen_top_n=5)",
+        "Fallback to watchlist if screener returns empty",
+        "Persist queue to firm.db (or in-memory run context)"
+      ],
+      "acceptance_criteria": [
+        "market_screener() returns <= 5 tickers",
+        "Each ticker passes price>=5 and volume filters",
+        "Fallback watchlist used when screener empty",
+        "Deterministic given same market data"
+      ],
+      "verification_commands": [
+        ".venv/Scripts/python.exe -c \"from firm.universe.screener import market_screener; print(market_screener())\"  # expect list <=5",
+        ".venv/Scripts/python.exe -m pytest tests/test_firm_watchlist.py -q  # after P0-001 fix"
+      ],
+      "rollback_plan": "git revert new screener files; watchlist-only behavior restored",
+      "effort": "M",
+      "depends_on": ["PKG-EXEC-001"],
+      "recommended_tier": "Tier 2"
+    },
+    {
+      "id": "PKG-TEST-002",
+      "wave": 1,
+      "priority": "P1",
+      "specialty": "tests",
+      "title": "Integration test: propagate -> fuse_signal -> DB row (mocked Alpaca)",
+      "finding_ids": ["P1-004"],
+      "files_owned": ["tests/test_firm_integration.py"],
+      "must_not_change": ["firm/", "tradingagents/"],
+      "implementation_steps": [
+        "Write tests/test_firm_integration.py",
+        "Synthetic run dict with 'Buy' decision text",
+        "Call fuse_signal(run), assert DB row count increases by 1",
+        "Mock Alpaca order path so no real order is placed",
+        "Assert fused_pass=False when regime=bear (current market)"
+      ],
+      "acceptance_criteria": [
+        "test passes and creates exactly one fused_signals row",
+        "regime=bear -> fused_pass=False",
+        "No network/LLM calls made"
+      ],
+      "verification_commands": [
+        ".venv/Scripts/python.exe -m pytest tests/test_firm_integration.py -q --tb=short -p no:cacheprovider"
+      ],
+      "rollback_plan": "delete tests/test_firm_integration.py",
+      "effort": "S",
+      "depends_on": ["PKG-TEST-001"],
+      "recommended_tier": "Tier 2"
+    },
+    {
+      "id": "PKG-KS-001",
+      "wave": 1,
+      "priority": "P1",
+      "specialty": "security",
+      "title": "Unit-test kill-switch trigger paths",
+      "finding_ids": ["P1-003"],
+      "files_owned": ["tests/test_killswitch.py"],
+      "must_not_change": ["firm/ops/killswitch.py"],
+      "implementation_steps": [
+        "Write tests/test_killswitch.py",
+        "Test new_buy_blocked() returns blocked when daily loss > 3%",
+        "Test check_daily_loss(auto_trigger=True) triggers at threshold",
+        "Test market-hours gate in orders.evaluate_execution()"
+      ],
+      "acceptance_criteria": [
+        "kill-switch blocks new buy when daily loss limit exceeded",
+        "no false block when within limits",
+        "market-hours gate rejects pre/after-hours"
+      ],
+      "verification_commands": [
+        ".venv/Scripts/python.exe -m pytest tests/test_killswitch.py -q --tb=short -p no:cacheprovider"
+      ],
+      "rollback_plan": "delete tests/test_killswitch.py",
+      "effort": "S",
+      "depends_on": ["PKG-TEST-001"],
+      "recommended_tier": "Tier 2"
+    },
+    {
+      "id": "PKG-REFLECT-001",
+      "wave": 1,
+      "priority": "P1",
+      "specialty": "backend",
+      "title": "Wire end-of-day regime review into scheduler jobs",
+      "finding_ids": ["P1-005"],
+      "files_owned": ["firm/ops/scheduler.py", "firm/learning/reviewer.py"],
+      "must_not_change": ["firm/config.py (defaults)"],
+      "implementation_steps": [
+        "Call reviewer.run_regime_review() in close_review job",
+        "Assert lessons injected count > 0 or lessons list non-empty",
+        "Notify via Discord (existing notifications.py)",
+        "Record close_review run in firm.db"
+      ],
+      "acceptance_criteria": [
+        "close_review job invokes run_regime_review()",
+        "lessons table gains rows after close review",
+        "Discord alert sent with regime summary"
+      ],
+      "verification_commands": [
+        ".venv/Scripts/python.exe -c \"from firm.learning.reviewer import run_regime_review; r=run_regime_review(notify=False); print(r['lessons_injected'])\"  # expect >=0, no crash",
+        ".venv/Scripts/python.exe -c \"from firm.storage.db import FirmDB; print(len(FirmDB().list_lessons()))\"  # expect count after review"
+      ],
+      "rollback_plan": "git revert scheduler.py + reviewer.py call",
+      "effort": "S",
+      "depends_on": ["PKG-SVC-001"],
+      "recommended_tier": "Tier 2"
+    },
+    {
+      "id": "PKG-COST-001",
+      "wave": 1,
+      "priority": "P1",
+      "specialty": "infra_cost",
+      "title": "Add LLM call counter + daily cost cap circuit breaker",
+      "finding_ids": ["P1-002"],
+      "files_owned": ["firm/config.py", "firm/storage/db.py"],
+      "must_not_change": ["tradingagents/"],
+      "implementation_steps": [
+        "Add LLM_CALLS_TODAY and LLM_COST_CAP_DAILY to FirmConfig (default cap $5/day)",
+        "Add table llm_call_log to firm.db (timestamp, model, calls, cost_estimate)",
+        "Add check_llm_budget() -> (ok, reason) called before each TradingAgents run",
+        "Block run with clear reason when cap exceeded"
+      ],
+      "acceptance_criteria": [
+        "check_llm_budget() returns ok under cap",
+        "check_llm_budget() returns blocked when cap exceeded",
+        "llm_call_log table exists and is writable"
+      ],
+      "verification_commands": [
+        ".venv/Scripts/python.exe -c \"from firm.config import FIRM_CONFIG; print(hasattr(FIRM_CONFIG,'llm_cost_cap_daily'))\"  # expect True",
+        ".venv/Scripts/python.exe -c \"from firm.storage.db import FirmDB; db=FirmDB(); print('llm_call_log' in [r[1] for r in db._conn().execute(\"SELECT name FROM sqlite_master WHERE type='table'\")])\"  # expect True"
+      ],
+      "rollback_plan": "git revert config.py + db.py",
+      "effort": "S",
+      "depends_on": [],
+      "recommended_tier": "Tier 2"
+    },
+    {
+      "id": "PKG-PLAN-001",
+      "wave": 2,
+      "priority": "P2",
+      "specialty": "architecture",
+      "title": "Build weekly ablation vs SPY tracker + model tier switcher",
+      "finding_ids": ["P1-001"],
+      "files_owned": ["firm/backtest/ablation_tracker.py", "firm/config.py"],
+      "must_not_change": ["tradingagents/"],
+      "implementation_steps": [
+        "Implement ablation_tracker.py: record weekly firm signals vs SPY buy-and-hold return",
+        "Wire existing hybrid_backtest.py into the daily cycle: backtest → validate → smoke test run unattended each trading day after close",
+        "Store ablation result in firm.db (positive/negative flag)",
+        "Add model_tier_switcher(): recommend quick/deep tier based on ablation + call budget",
+        "Expose via CLI command: firm ablation-report"
+      ],
+      "acceptance_criteria": [
+        "ablation report generates weekly comparison vs SPY",
+        "positive_ablation flag readable by can_auto_execute guard",
+        "tier switcher outputs quick/deep recommendation",
+        "hybrid_backtest.py runs unattended in daily cycle (backtest → validate → smoke)"
+      ],
+      "verification_commands": [
+        ".venv/Scripts/python.exe -m firm.backtest.ablation_tracker --weekly  # expect SPY comparison output",
+        ".venv/Scripts/python.exe -c \"from firm.config import FIRM_CONFIG; print(FIRM_CONFIG.ablation_positive())\"  # expect bool"
+      ],
+      "rollback_plan": "git revert new files",
+      "effort": "M",
+      "depends_on": ["PKG-TEST-001", "PKG-SVC-001"],
+      "recommended_tier": "Tier 1"
+    },
+    {
+      "id": "PKG-IMPL-001",
+      "wave": 2,
+      "priority": "P2",
+      "specialty": "architecture",
+      "title": "App self-improvement task queue (implementation loop)",
+      "finding_ids": ["P1-001"],
+      "files_owned": ["firm/ops/improvement_queue.py"],
+      "must_not_change": ["tradingagents/", "firm/config.py"],
+      "implementation_steps": [
+        "Implement improvement_queue.py: persistent task list (firm.db table or JSON)",
+        "Tasks: fix failing test, add smoke test, tune quant threshold, add screener filter",
+        "CLI command: firm improvement-list / firm improvement-due",
+        "Review and execute one improvement per weekly cycle"
+      ],
+      "acceptance_criteria": [
+        "queue persists across runs",
+        "CLI lists pending/due improvements",
+        "completing a task removes it from queue"
+      ],
+      "verification_commands": [
+        ".venv/Scripts/python.exe -m firm.ops.improvement_queue list  # expect table of tasks",
+        ".venv/Scripts/python.exe -m firm.ops.improvement_queue due  # expect due tasks"
+      ],
+      "rollback_plan": "git revert new file",
+      "effort": "S",
+      "depends_on": ["PKG-SVC-001"],
+      "recommended_tier": "Tier 3"
+    },
+    {
+      "id": "PKG-ABLATION-001",
+      "wave": 3,
+      "priority": "P3",
+      "specialty": "docs",
+      "title": "Ablation tracking documentation + decision log",
+      "finding_ids": ["P3-001"],
+      "files_owned": ["docs/ABLATION.md", "docs/DECISIONS.md"],
+      "must_not_change": [],
+      "implementation_steps": [
+        "Write docs/ABLATION.md: weekly SPY comparison method, how to read results",
+        "Write docs/DECISIONS.md: model tier changes, guardrail flips, with dates and rationale",
+        "Link from runbook.md"
+      ],
+      "acceptance_criteria": [
+        "ABLATION.md explains weekly comparison vs SPY",
+        "DECISIONS.md has template for guardrail/tier decisions",
+        "Both linked from runbook.md"
+      ],
+      "verification_commands": [
+        "test -f docs/ABLATION.md && test -f docs/DECISIONS.md",
+        "grep -q ABLATION runbook.md && grep -q DECISIONS runbook.md"
+      ],
+      "rollback_plan": "delete new docs",
+      "effort": "S",
+      "depends_on": ["PKG-PLAN-001"],
+      "recommended_tier": "Tier 4"
+    }
+  ]
+}

@@ -62,3 +62,13 @@ def build_analyst_execution_plan(
     return AnalystExecutionPlan(specs=specs)
 
 
+def get_initial_analyst_node(plan: AnalystExecutionPlan) -> tuple[str, str]:
+    """Return (agent_node_label, key) of the first analyst in a plan.
+
+    E.g. build_analyst_execution_plan(["news", "market"]) ->
+    ("News Analyst", "news").
+    """
+    first = plan.specs[0]
+    return (first.agent_node, first.key)
+
+

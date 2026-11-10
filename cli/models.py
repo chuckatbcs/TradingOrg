@@ -1,7 +1,7 @@
-from enum import StrEnum
+from enum import Enum
 
 
-class AnalystType(StrEnum):
+class AnalystType(str, Enum):
     MARKET = "market"
     # Wire value stays "social" for saved-config and string-keyed-caller
     # back-compat; the user-facing label is "Sentiment Analyst".
@@ -10,6 +10,6 @@ class AnalystType(StrEnum):
     FUNDAMENTALS = "fundamentals"
 
 
-class AssetType(StrEnum):
+class AssetType(str, Enum):
     STOCK = "stock"
     CRYPTO = "crypto"

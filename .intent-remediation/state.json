@@ -1,0 +1,49 @@
+{
+  "created_at": "2026-11-10T04:45:35.951377+00:00",
+  "updated_at": "2026-11-10T04:57:39.964504+00:00",
+  "project_root": "C:/Users/cblac/TradingOrg",
+  "mode": "full-remediate",
+  "phases": {
+    "P0": {
+      "completed": false,
+      "completed_at": null,
+      "notes": null
+    },
+    "P1": {
+      "completed": true,
+      "completed_at": "2026-11-10T04:46:39.176117+00:00",
+      "notes": "architecture.md + runbook.md written; full firm/ + tradingagents/ reverse engineering complete"
+    },
+    "P2": {
+      "completed": true,
+      "completed_at": "2026-11-10T04:47:05.005232+00:00",
+      "notes": "intent.md with explicit/implicit intent, 6-state matrix, assumptions logged"
+    },
+    "P3": {
+      "completed": true,
+      "completed_at": "2026-11-10T04:49:47.685586+00:00",
+      "notes": "14 findings: 4 P0, 6 P1, 3 P2, 1 P3; test suite 45/45 broken; smoke test PASS"
+    },
+    "P4": {
+      "completed": false,
+      "completed_at": null,
+      "notes": null
+    },
+    "P5": {
+      "completed": true,
+      "completed_at": "2026-11-10T04:57:39.804576+00:00",
+      "notes": "red-team FAIL \u2192 4 revisions applied (no-order verification, scheduler import-check, config.py cross-wave sequencing, backtest daily-cycle wiring); DAG gate re-validated PASS 10/10 P0/P1"
+    },
+    "P6": {
+      "completed": true,
+      "completed_at": "2026-11-10T04:57:39.964168+00:00",
+      "notes": "independent red-team verdict FAIL with 4 required revisions; all fixed; plan now PASS"
+    },
+    "P7": {
+      "completed": false,
+      "completed_at": null,
+      "notes": null
+    }
+  },
+  "packages": {}
+}

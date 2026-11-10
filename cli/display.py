@@ -608,6 +608,9 @@ class AnalystWallTimeTracker:
             return "Analyst wall time: pending"
         return "Analyst wall time: " + " | ".join(parts)
 
+    def get_wall_times(self) -> dict[str, float]:
+        return dict(self._wall_times)
+
 
 def sync_analyst_tracker_from_chunk(
     tracker: AnalystWallTimeTracker,

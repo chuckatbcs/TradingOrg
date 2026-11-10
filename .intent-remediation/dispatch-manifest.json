@@ -1,0 +1,195 @@
+{
+  "project": "TradingOrg Agent Trading Firm",
+  "generated_at": "2026-11-10T04:00:00Z",
+  "source_plan": "remediation-plan.json",
+  "waves": [
+    {
+      "wave": 0,
+      "priority": "P0",
+      "parallel_safe": true,
+      "packages": [
+        {
+          "package_id": "PKG-SEC-001",
+          "specialty": "security",
+          "title": "Code-enforce live-auto-execute guardrail",
+          "files_owned": ["firm/config.py"],
+          "owner_agent_role": "Tier 1 Frontier Architect & Security Critic",
+          "model_tier": "Tier 1",
+          "inputs": ["review-findings.json P0-004", "firm/config.py", ".env (read-only)"],
+          "acceptance_criteria": ["can_auto_execute() False with default .env", "False when paper days < 60", "False when ablation not positive", "no secrets printed"],
+          "verification_gate": ["python -c \"from firm.config import FIRM_CONFIG; print(FIRM_CONFIG.can_auto_execute())\"  # expect False"],
+          "depends_on": []
+        },
+        {
+          "package_id": "PKG-TEST-001",
+          "specialty": "tests",
+          "title": "Fix broken test suite imports (45 collection errors)",
+          "files_owned": ["tests/"],
+          "owner_agent_role": "Tier 2 Full-Stack & Product Builder",
+          "model_tier": "Tier 2",
+          "inputs": ["review-findings.json P0-001", "tests/ (45 modules)", "upstream v0.7.1 vendor paths"],
+          "acceptance_criteria": ["pytest --collect-only 0 errors", "990 tests collected", "offline tests pass"],
+          "verification_gate": [".venv/Scripts/python.exe -m pytest tests/ --collect-only -q --tb=no -p no:cacheprovider"],
+          "depends_on": []
+        },
+        {
+          "package_id": "PKG-EXEC-001",
+          "specialty": "backend",
+          "title": "Validate Alpaca paper credentials + guard execution path",
+          "files_owned": ["firm/execution/alpaca.py", "firm/service.py"],
+          "owner_agent_role": "Tier 1 Frontier Architect & Security Critic",
+          "model_tier": "Tier 1",
+          "inputs": ["review-findings.json P0-002", "firm/execution/alpaca.py", "firm/service.py", "saved Alpaca paper keys"],
+          "acceptance_criteria": ["validate_credentials() True with valid keys", "False with invalid keys", "execute_fused_run blocks on invalid", "no secrets printed"],
+          "verification_gate": [".venv/Scripts/python.exe -c \"from firm.execution import alpaca; print(alpaca.validate_credentials())\"  # expect True"],
+        "verification_gate_safety": [".venv/Scripts/python.exe -c \"from firm.service import execute_fused_run; r=execute_fused_run({'fused_signal': {'ticker': 'AAPL', 'fused_pass': False}}); print(r['status'], r['reason'])\"  # expect blocked fused_signal_failed, NO order placed"],
+          "depends_on": []
+        },
+        {
+          "package_id": "PKG-SVC-001",
+          "specialty": "infra_cost",
+          "title": "Register scheduler as persistent documented service",
+          "files_owned": ["firm/ops/scheduler.py"],
+          "owner_agent_role": "Tier 2 Full-Stack & Product Builder",
+          "model_tier": "Tier 2",
+          "inputs": ["review-findings.json P0-003", "firm/ops/scheduler.py", "runbook.md"],
+          "acceptance_criteria": ["3 jobs registered", "SIGINT/SIGTERM graceful shutdown", "runbook documents service", "scheduler_enabled=false default"],
+          "verification_gate": [".venv/Scripts/python.exe -c \"from firm.ops import scheduler; print('jobs:', len(scheduler.JOBS))\"  # expect 3"],
+          "verification_gate_safety": [".venv/Scripts/python.exe -c \"from firm.ops import scheduler; s=scheduler.start_scheduler(); print('started:', s is not None); scheduler.stop_scheduler(); print('stopped')\"  # expect started: None (scheduler_enabled=False), stopped"],
+          "depends_on": []
+        }
+      ]
+    },
+    {
+      "wave": 1,
+      "priority": "P1",
+      "parallel_safe": true,
+      "packages": [
+        {
+          "package_id": "PKG-DISC-001",
+          "specialty": "backend",
+          "title": "Build automated ticker discovery screener → top-5 queue",
+          "files_owned": ["firm/universe/screener.py", "firm/universe/watchlist.py"],
+          "owner_agent_role": "Tier 2 Full-Stack & Product Builder",
+          "model_tier": "Tier 2",
+          "inputs": ["review-findings.json P1-006", "firm/universe/watchlist.py", "Alpaca actives/movers endpoints"],
+          "acceptance_criteria": ["market_screener() returns <= 5 tickers", "price>=5 and volume filters", "watchlist fallback", "deterministic"],
+          "verification_gate": [".venv/Scripts/python.exe -c \"from firm.universe.screener import market_screener; print(market_screener())\"  # expect list <=5"],
+          "depends_on": ["PKG-EXEC-001"]
+        },
+        {
+          "package_id": "PKG-TEST-002",
+          "specialty": "tests",
+          "title": "Integration test: propagate -> fuse_signal -> DB row (mocked Alpaca)",
+          "files_owned": ["tests/test_firm_integration.py"],
+          "owner_agent_role": "Tier 2 Full-Stack & Product Builder",
+          "model_tier": "Tier 2",
+          "inputs": ["review-findings.json P1-004", "tests/ (post-P0-001 fix)", "firm/signals/fusion.py"],
+          "acceptance_criteria": ["test creates exactly one fused_signals row", "regime=bear -> fused_pass=False", "no network/LLM calls"],
+          "verification_gate": [".venv/Scripts/python.exe -m pytest tests/test_firm_integration.py -q --tb=short -p no:cacheprovider"],
+          "depends_on": ["PKG-TEST-001"]
+        },
+        {
+          "package_id": "PKG-KS-001",
+          "specialty": "security",
+          "title": "Unit-test kill-switch trigger paths",
+          "files_owned": ["tests/test_killswitch.py"],
+          "owner_agent_role": "Tier 2 Full-Stack & Product Builder",
+          "model_tier": "Tier 2",
+          "inputs": ["review-findings.json P1-003", "firm/ops/killswitch.py", "tests/ (post-P0-001 fix)"],
+          "acceptance_criteria": ["blocks new buy when daily loss > 3%", "no false block within limits", "market-hours gate rejects off-hours"],
+          "verification_gate": [".venv/Scripts/python.exe -m pytest tests/test_killswitch.py -q --tb=short -p no:cacheprovider"],
+          "depends_on": ["PKG-TEST-001"]
+        },
+        {
+          "package_id": "PKG-REFLECT-001",
+          "specialty": "backend",
+          "title": "Wire end-of-day regime review into scheduler jobs",
+          "files_owned": ["firm/ops/scheduler.py", "firm/learning/reviewer.py"],
+          "owner_agent_role": "Tier 2 Full-Stack & Product Builder",
+          "model_tier": "Tier 2",
+          "inputs": ["review-findings.json P1-005", "firm/ops/scheduler.py", "firm/learning/reviewer.py"],
+          "acceptance_criteria": ["close_review invokes run_regime_review()", "lessons table gains rows", "Discord alert sent"],
+          "verification_gate": [".venv/Scripts/python.exe -c \"from firm.learning.reviewer import run_regime_review; r=run_regime_review(notify=False); print(r['lessons_injected'])\"  # expect >=0"],
+          "depends_on": ["PKG-SVC-001"]
+        },
+        {
+          "package_id": "PKG-COST-001",
+          "specialty": "infra_cost",
+          "title": "Add LLM call counter + daily cost cap circuit breaker",
+          "files_owned": ["firm/config.py", "firm/storage/db.py"],
+          "owner_agent_role": "Tier 2 Full-Stack & Product Builder",
+          "model_tier": "Tier 2",
+          "inputs": ["review-findings.json P1-002", "firm/config.py", "firm/storage/db.py"],
+          "acceptance_criteria": ["check_llm_budget() ok under cap", "blocked when cap exceeded", "llm_call_log table writable"],
+          "verification_gate": [".venv/Scripts/python.exe -c \"from firm.config import FIRM_CONFIG; print(hasattr(FIRM_CONFIG,'llm_cost_cap_daily'))\"  # expect True"],
+          "depends_on": []
+        }
+      ]
+    },
+    {
+      "wave": 2,
+      "priority": "P2",
+      "parallel_safe": true,
+      "packages": [
+        {
+          "package_id": "PKG-PLAN-001",
+          "specialty": "architecture",
+          "title": "Build weekly ablation vs SPY tracker + model tier switcher",
+          "files_owned": ["firm/backtest/ablation_tracker.py", "firm/config.py"],
+          "owner_agent_role": "Tier 1 Frontier Architect & Security Critic",
+          "model_tier": "Tier 1",
+          "inputs": ["review-findings.json P1-001", "firm/backtest/hybrid_backtest.py", "firm/config.py"],
+          "acceptance_criteria": ["weekly SPY comparison output", "positive_ablation flag readable", "tier switcher outputs quick/deep", "hybrid_backtest.py runs unattended in daily cycle (backtest → validate → smoke)"],
+          "verification_gate": [".venv/Scripts/python.exe -m firm.backtest.ablation_tracker --weekly  # expect SPY comparison"],
+          "verification_gate_safety": [".venv/Scripts/python.exe -m firm.backtest.hybrid_backtest --daily-smoke  # expect backtest+validate+smoke unattended, no order placed"],
+          "depends_on": ["PKG-TEST-001", "PKG-SVC-001"]
+        },
+        {
+          "package_id": "PKG-IMPL-001",
+          "specialty": "architecture",
+          "title": "App self-improvement task queue (implementation loop)",
+          "files_owned": ["firm/ops/improvement_queue.py"],
+          "owner_agent_role": "Tier 4 Fast Recon & Content Worker",
+          "model_tier": "Tier 4",
+          "inputs": ["review-findings.json P1-001", "firm/ops/"],
+          "acceptance_criteria": ["queue persists across runs", "CLI lists pending/due", "completing removes task"],
+          "verification_gate": [".venv/Scripts/python.exe -m firm.ops.improvement_queue list  # expect table", ".venv/Scripts/python.exe -m firm.ops.improvement_queue due  # expect due tasks"],
+          "depends_on": ["PKG-SVC-001"]
+        }
+      ]
+    },
+    {
+      "wave": 3,
+      "priority": "P3",
+      "parallel_safe": true,
+      "packages": [
+        {
+          "package_id": "PKG-ABLATION-001",
+          "specialty": "docs",
+          "title": "Ablation tracking documentation + decision log",
+          "files_owned": ["docs/ABLATION.md", "docs/DECISIONS.md"],
+          "owner_agent_role": "Tier 4 Fast Recon & Content Worker",
+          "model_tier": "Tier 4",
+          "inputs": ["review-findings.json P3-001", "docs/ABLATION.md", "docs/DECISIONS.md", "runbook.md"],
+          "acceptance_criteria": ["ABLATION.md explains weekly SPY comparison", "DECISIONS.md template for guardrail/tier decisions", "both linked from runbook.md"],
+          "verification_gate": ["test -f docs/ABLATION.md && test -f docs/DECISIONS.md", "grep -q ABLATION runbook.md && grep -q DECISIONS runbook.md"],
+          "depends_on": ["PKG-PLAN-001"]
+        }
+      ]
+    }
+  ],
+  "gates_after_each_wave": [
+    "pytest (offline, -m not network)",
+    "ruff check firm/ scripts/",
+    "scripts/smoke_firm_fusion.py (row lands in firm.db)",
+    "re-run Phase 4 journeys affected by the wave"
+  ],
+  "advance_rule": "Advance to next wave only when all gates pass for current wave",
+  "model_routing": {
+    "Tier 1": "frontier architect/security — PKG-SEC-001, PKG-EXEC-001, PKG-PLAN-001",
+    "Tier 2": "full-stack builder — PKG-TEST-001, PKG-DISC-001, PKG-TEST-002, PKG-KS-001, PKG-REFLECT-001, PKG-SVC-001, PKG-COST-001",
+    "Tier 3": "multimodal QA — Phase 4 re-run after each wave",
+    "Tier 4": "fast recon — PKG-IMPL-001, PKG-ABLATION-001"
+  }
+}

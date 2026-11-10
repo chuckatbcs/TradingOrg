@@ -1,0 +1,161 @@
+{
+  "generated_at": "2026-11-10T04:00:00Z",
+  "project": "TradingOrg / TradingAgents v0.7.1 + firm/ scaffold",
+  "findings": [
+    {
+      "id": "P0-001",
+      "severity": "P0",
+      "dimension": "Correctness & Bugs",
+      "status": "BROKEN",
+      "location": "tests/ (45 modules)",
+      "evidence": "45/990 tests fail at collection: ImportError on renamed upstream modules (e.g. tradingagents.dataflows.alpha_vantage_common -> vendors.alpha_vantage) and missing deps (fastapi). Example: tests/test_firm_watchlist.py:8 'No module named fastapi'; tests/test_alpha_vantage_hardening.py:8 'No module named tradingagents.dataflows.alpha_vantage_common'.",
+      "impact": "Entire test suite unusable — no regression safety for any change.",
+      "recommendation": "Fix imports to upstream v0.7.1 vendor paths; pip install test extras (fastapi, httpx); restore green suite.",
+      "effort": "M"
+    },
+    {
+      "id": "P0-002",
+      "severity": "P0",
+      "dimension": "Archetype-Conditional: TRANSACTIONAL_FINTECH",
+      "status": "UNVERIFIED",
+      "location": "firm/execution/alpaca.py:41-42, firm/execution/orders.py:44-51",
+      "evidence": "Alpaca paper client and order gates exist but no paper order has ever been sent. FIRM_CONFIG.alpaca_api_key / secret_key loaded from .env but unvalidated until first request.",
+      "impact": "Execution path cannot be trusted; first real order may fail at runtime.",
+      "recommendation": "Send one Alpaca paper GET /v2/account to validate credentials; log result. Do NOT place a live order in smoke test.",
+      "effort": "S"
+    },
+    {
+      "id": "P0-003",
+      "severity": "P0",
+      "dimension": "Reliability & Observability",
+      "status": "BROKEN",
+      "location": "firm/config.py:161, firm/ops/scheduler.py",
+      "evidence": "scheduler_enabled=false; APScheduler jobs (job_premarket_scan, job_midday_check, job_close_review) defined but no persistent process — scheduler is fire-and-forget, violates machine-service policy.",
+      "impact": "No automated daily cadence; firm cannot run unattended.",
+      "recommendation": "Register scheduler as a persistent documented service (per machine-service policy), not fire-and-forget.",
+      "effort": "M"
+    },
+    {
+      "id": "P0-004",
+      "severity": "P0",
+      "dimension": "Security & Trust Boundaries",
+      "status": "GUARDED",
+      "location": "firm/config.py:89-91, .env",
+      "evidence": "FIRM_TRADING_MODE=paper, FIRM_ALLOW_LIVE_AUTO_EXECUTE=false are hard defaults; live auto-execute requires 60+ trading days paper + positive ablation (guardrail, not yet enforced in code).",
+      "impact": "Guardrails documented but not code-enforced — operator could flip allow_live_auto_execute prematurely.",
+      "recommendation": "Add code guard: refuse live auto-execute unless firm.db has 60+ paper trading days AND positive ablation recorded.",
+      "effort": "M"
+    },
+    {
+      "id": "P1-001",
+      "severity": "P1",
+      "dimension": "Intent Completeness & Anti-Stub",
+      "status": "MISSING",
+      "location": "(no files)",
+      "evidence": "No discovery loop (automated ticker screening), no testing loop wired into daily cycle, no planning loop (ablation vs SPY), no implementation loop (app self-improvement). User explicitly requested all four loops.",
+      "impact": "Core requested capability (agent trading firm with discovery/test/trade/reflect/plan/implement loops) not present.",
+      "recommendation": "Build discovery (market screener/watchlist), testing (backtest + smoke in daily cycle), reflection (scheduled end-of-day review), planning (ablation tracker), implementation (self-improvement task queue).",
+      "effort": "L"
+    },
+    {
+      "id": "P1-002",
+      "severity": "P1",
+      "dimension": "Archetype-Conditional: AGENTIC_AI",
+      "status": "PARTIAL",
+      "location": "firm/signals/llm_gate.py, firm/service.py",
+      "evidence": "No max-turn/cost circuit breaker on LLM calls; no prompt-injection boundary on analyst outputs; OpenRouter free tier has 50 req/day (no credit) / 1,000 req/day ($10 credit) — runaway cost risk unbounded.",
+      "impact": "Free-tier LLM budget can be exhausted silently; no circuit breaker.",
+      "recommendation": "Add per-run LLM call counter + cost cap circuit breaker; cap daily OpenRouter calls.",
+      "effort": "S"
+    },
+    {
+      "id": "P1-003",
+      "severity": "P1",
+      "dimension": "Archetype-Conditional: TRANSACTIONAL_FINTECH",
+      "status": "UNVERIFIED",
+      "location": "firm/ops/killswitch.py",
+      "evidence": "Kill-switch code exists (new_buy_blocked, check_daily_loss) but never tested; no kill_switch_events rows in firm.db.",
+      "impact": "Kill switch may not trigger when needed.",
+      "recommendation": "Unit-test kill-switch trigger paths; simulate daily-loss breach.",
+      "effort": "S"
+    },
+    {
+      "id": "P1-004",
+      "severity": "P1",
+      "dimension": "Maintainability & Code Quality",
+      "status": "PARTIAL",
+      "location": "scripts/smoke_structured_output.py, firm/service.py",
+      "evidence": "One smoke test exists (smoke_firm_fusion.py, written this session) but no integration test wiring TradingAgents propagate() → fuse_signal → Alpaca order.",
+      "impact": "End-to-end path not covered by tests.",
+      "recommendation": "Add integration test: synthetic run → fuse_signal → assert DB row; mock Alpaca order for execution path.",
+      "effort": "M"
+    },
+    {
+      "id": "P1-005",
+      "severity": "P1",
+      "dimension": "Reflection Loop",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "location": "firm/learning/reviewer.py:75-98",
+      "evidence": "run_regime_review() complete but never scheduled or invoked; lessons table empty in firm.db.",
+      "impact": "No end-of-day learning; next run repeats same mistakes.",
+      "recommendation": "Wire run_regime_review into midday_check / close_review scheduler jobs.",
+      "effort": "S"
+    },
+    {
+      "id": "P1-006",
+      "severity": "P1",
+      "dimension": "Discovery Loop",
+      "status": "PARTIAL_OR_BROKEN",
+      "location": "firm/config.py:169-188, universe/watchlist.py",
+      "evidence": "universe_mode=watchlist, premarket_screen_top_n=5 configured but no automated screening logic; Q5 decision called for deterministic Alpaca market screener.",
+      "impact": "No daily ticker discovery; manual watchlist only.",
+      "recommendation": "Implement market screener (Alpaca actives/movers + price/volume filters) → top-5 queue.",
+      "effort": "M"
+    },
+    {
+      "id": "P2-001",
+      "severity": "P2",
+      "dimension": "Performance & Scalability",
+      "status": "N/A",
+      "location": "—",
+      "evidence": "Single-ticker runs, free-tier LLM limits already bound volume; no scaling concern yet.",
+      "impact": "none",
+      "recommendation": "Revisit if expanding beyond 5 tickers/day.",
+      "effort": "S"
+    },
+    {
+      "id": "P2-002",
+      "severity": "P2",
+      "dimension": "UX & Accessibility",
+      "status": "N/A",
+      "location": "—",
+      "evidence": "CLI-only operator-facing tool; no public web surface requiring WCAG.",
+      "impact": "none",
+      "recommendation": "N/A",
+      "effort": "S"
+    },
+    {
+      "id": "P2-003",
+      "severity": "P2",
+      "dimension": "Cost & Infrastructure",
+      "status": "PARTIAL",
+      "location": ".env, firm/config.py",
+      "evidence": "OpenRouter free tier ($0, 1,000 req/day with $10 lifetime credit) selected; quick+deep tier split; no per-run call counter.",
+      "impact": "Could burn free-tier quota without visibility.",
+      "recommendation": "Add LLM call counter + daily cost log to firm.db.",
+      "effort": "S"
+    },
+    {
+      "id": "P3-001",
+      "severity": "P3",
+      "dimension": "Docs & Planning",
+      "status": "PARTIAL",
+      "location": ".intent-remediation/architecture.md, runbook.md",
+      "emoji": "📋",
+      "evidence": "Architecture + runbook written this session; no ablation-vs-SPY tracking doc.",
+      "impact": "No record of whether the experiment beats SPY.",
+      "recommendation": "Add ablation tracker (weekly vs SPY) + decision log.",
+      "effort": "S"
+    }
+  ]
+}
