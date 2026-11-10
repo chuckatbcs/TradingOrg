@@ -1,6 +1,6 @@
 {
   "created_at": "2026-11-10T04:45:35.951377+00:00",
-  "updated_at": "2026-11-10T04:57:39.964504+00:00",
+  "updated_at": "2026-11-10T07:30:00Z",
   "project_root": "C:/Users/cblac/TradingOrg",
   "mode": "full-remediate",
   "phases": {
@@ -46,13 +46,55 @@
     }
   },
   "packages": {
-    "PKG-SEC-001": {"status": "done", "verified_at": "2026-11-10T06:22:00Z",
-      "notes": "async subagent deleg_f74f325b completed; all acceptance criteria verified via python -c one-liner — paper days=0, live_mode=False, auto_exec=insufficient_paper_days; llm_gate.py patch landed correctly despite verifier false-positive warning"},
-    "PKG-EXEC-001": {"status": "done", "verified_at": "2026-11-10T06:46:00Z",
-      "notes": "async subagent deleg_8020d693 completed; validate_credentials()=True, execute_fused_run blocked=live_mode_not_allowed; paper_url hardcoded to https://paper-api.alpaca.markets, _submit_to_url routes only through paper URL, log_execution audit wraps all order paths"},
-    "PKG-SVC-001": {"status": "done", "verified_at": "2026-11-10T07:00:00Z",
-      "notes": "async subagent deleg_f0cc1286 completed; jobs=3, start_scheduler returns None when disabled, stop_scheduler clean, SIGINT/SIGTERM handlers in service.py, runbook Windows Service section appended at line 54"},
-    "PKG-TEST-001": {"status": "partial", "verified_at": "2026-11-10T06:00:00Z",
-      "notes": "test_analyst_execution.py 7/7 pass; test_cli_display.py 20/21 (1 pre-existing fail); 41 remaining collection errors are env gaps (missing vendor modules), not import bugs"}
+    "PKG-SEC-001": {
+      "status": "done",
+      "verified_at": "2026-11-10T06:22:00Z",
+      "notes": "async subagent deleg_f74f325b completed; all acceptance criteria verified via python -c one-liner \u2014 paper days=0, live_mode=False, auto_exec=insufficient_paper_days; llm_gate.py patch landed correctly despite verifier false-positive warning"
+    },
+    "PKG-EXEC-001": {
+      "status": "done",
+      "verified_at": "2026-11-10T06:46:00Z",
+      "notes": "async subagent deleg_8020d693 completed; validate_credentials()=True, execute_fused_run blocked=live_mode_not_allowed; paper_url hardcoded to https://paper-api.alpaca.markets, _submit_to_url routes only through paper URL, log_execution audit wraps all order paths"
+    },
+    "PKG-SVC-001": {
+      "status": "done",
+      "verified_at": "2026-11-10T07:00:00Z",
+      "notes": "async subagent deleg_f0cc1286 completed; jobs=3, start_scheduler returns None when disabled, stop_scheduler clean, SIGINT/SIGTERM handlers in service.py, runbook Windows Service section appended at line 54"
+    },
+    "PKG-TEST-001": {
+      "status": "partial",
+      "verified_at": "2026-11-10T06:00:00Z",
+      "notes": "test_analyst_execution.py 7/7 pass; test_cli_display.py 20/21 (1 pre-existing fail); 41 remaining collection errors are env gaps (missing vendor modules), not import bugs"
+    },
+    "PKG-DISC-001": {
+      "status": "done",
+      "verified_at": "2026-11-10T07:30:00Z",
+      "notes": "wave1 complete"
+    },
+    "PKG-COST-001": {
+      "status": "done",
+      "verified_at": "2026-11-10T07:30:00Z",
+      "notes": "wave1 complete"
+    },
+    "PKG-KS-001": {
+      "status": "done",
+      "verified_at": "2026-11-10T07:30:00Z",
+      "notes": "wave1 complete"
+    },
+    "PKG-TEST-002": {
+      "status": "done",
+      "verified_at": "2026-11-10T07:30:00Z",
+      "notes": "wave1 complete"
+    },
+    "PKG-PLAN-001": {
+      "status": "dispatched",
+      "asynced": true,
+      "subagent_id": "sa-w1-plan"
+    },
+    "PKG-REFLECT-001": {
+      "status": "done",
+      "verified_at": "2026-11-10T07:30:00Z",
+      "notes": "wave1 complete"
+    }
   }
 }
