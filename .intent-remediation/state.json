@@ -45,5 +45,11 @@
       "notes": null
     }
   },
-  "packages": {}
+  "packages": {
+    "PKG-SEC-001": {"status": "done", "verified_at": "2026-11-10T06:00:00Z"},
+    "PKG-EXEC-001": {"status": "done", "verified_at": "2026-11-10T06:00:00Z"},
+    "PKG-SVC-001": {"status": "done", "verified_at": "2026-11-10T06:00:00Z"},
+    "PKG-TEST-001": {"status": "partial", "verified_at": "2026-11-10T06:00:00Z",
+      "notes": "test_analyst_execution.py 7/7 pass; test_cli_display.py 20/21 (1 pre-existing fail); 41 remaining collection errors are env gaps (missing vendor modules), not import bugs"}
+  }
 }

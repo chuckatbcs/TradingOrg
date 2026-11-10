@@ -37,13 +37,11 @@ def test_can_auto_execute_requires_keys(monkeypatch):
         trading_mode="paper",
         alpaca_api_key="key",
         alpaca_secret_key="secret",
-        paper_trading_days_count=60,
         allow_live_auto_execute=True,
     )
     # Paper days guard applies even without live mode enabled; supply enough days
     # so we reach the credentials check below.
     with monkeypatch.context() as m:
-        from firm.config import paper_trading_days_count
         m.setattr("firm.config.paper_trading_days_count", lambda: 60)
         m.setenv("FIRM_MIN_PAPER_DAYS", "0")
         m.setattr("firm.config.ablation_positive", lambda: True)
