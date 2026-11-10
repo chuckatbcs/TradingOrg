@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from datetime import date, datetime
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
@@ -87,6 +88,11 @@ class FirmConfig:
     auto_buy_cooldown_minutes: int = 60
     max_entry_spread_pct: float = 0.003
 
+    # LLM cost circuit breaker
+    llm_cost_cap_daily: float = 10.0
+    llm_cost_per_1k_tokens_quick: float = 0.0
+    llm_cost_per_1k_tokens_deep: float = 0.0
+
     # Scheduler (ET)
     scheduler_enabled: bool = False
     premarket_screen_top_n: int = 5
@@ -158,6 +164,9 @@ class FirmConfig:
             ),
             market_screener_spy_holdings_top=_env_int("FIRM_MARKET_SCREENER_SPY_HOLDINGS_TOP", 15),
             discord_webhook_url=os.environ.get("DISCORD_WEBHOOK_URL", ""),
+            llm_cost_cap_daily=_env_float("FIRM_LLM_COST_CAP_DAILY", 10.0),
+            llm_cost_per_1k_tokens_quick=_env_float("FIRM_LLM_COST_PER_1K_TOKENS_QUICK", 0.0),
+            llm_cost_per_1k_tokens_deep=_env_float("FIRM_LLM_COST_PER_1K_TOKENS_DEEP", 0.0),
             live_mode_env=os.environ.get("LIVE_MODE", "0"),
         )
 
@@ -300,6 +309,32 @@ def can_auto_execute() -> dict:
         dict: {"allowed": bool, "reason": str | None, "required": list[str]}
     """
     return FIRM_CONFIG.can_auto_execute()
+
+
+def check_llm_budget() -> dict:
+    """Check whether today's LLM spend is under the daily cap.
+
+    Returns:
+        dict: {"allowed": bool, "reason": str | None}
+            If allowed is False, reason describes the exceeding condition.
+    """
+    from firm.storage.db import FirmDB
+
+    cfg = FIRM_CONFIG
+    try:
+        db = FirmDB()
+        today = datetime.now().strftime("%Y-%m-%d")
+        rows = db.list_llm_calls(day=today)
+        today_total = sum(float(r.get("cost_usd", 0) or 0) for r in rows)
+    except Exception:
+        return {"allowed": True, "reason": None}
+
+    if today_total >= cfg.llm_cost_cap_daily:
+        return {
+            "allowed": False,
+            "reason": f"daily cap exceeded: ${today_total:.2f} >= ${cfg.llm_cost_cap_daily:.2f}",
+        }
+    return {"allowed": True, "reason": None}
 
 
 def reload_firm_config() -> FirmConfig:

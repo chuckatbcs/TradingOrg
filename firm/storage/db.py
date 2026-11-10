@@ -74,6 +74,16 @@ CREATE TABLE IF NOT EXISTS lessons (
     source TEXT,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS llm_call_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    model TEXT NOT NULL,
+    tokens_in INTEGER NOT NULL DEFAULT 0,
+    tokens_out INTEGER NOT NULL DEFAULT 0,
+    cost_usd REAL NOT NULL DEFAULT 0.0,
+    run_id TEXT
+);
 """
 
 
@@ -218,6 +228,56 @@ class FirmDB:
                 "SELECT content FROM lessons ORDER BY id DESC LIMIT ?", (limit,)
             ).fetchall()
         return [r["content"] for r in rows]
+
+    def create_llm_call_log_table(self) -> None:
+        """Guarantee the llm_call_log table exists (idempotent)."""
+        with self._conn() as conn:
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS llm_call_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    date TEXT NOT NULL,
+                    model TEXT NOT NULL,
+                    tokens_in INTEGER NOT NULL DEFAULT 0,
+                    tokens_out INTEGER NOT NULL DEFAULT 0,
+                    cost_usd REAL NOT NULL DEFAULT 0.0,
+                    run_id TEXT
+                );
+                """
+            )
+
+    def save_llm_call(self, record: dict[str, Any]) -> int:
+        now = datetime.now().isoformat(timespec="seconds")
+        with self._conn() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO llm_call_log (
+                    date, model, tokens_in, tokens_out, cost_usd, run_id
+                ) VALUES (?,?,?,?,?,?)
+                """,
+                (
+                    record.get("date"),
+                    record["model"],
+                    record.get("tokens_in", 0),
+                    record.get("tokens_out", 0),
+                    record.get("cost_usd", 0.0),
+                    record.get("run_id"),
+                ),
+            )
+            return int(cur.lastrowid)
+
+    def list_llm_calls(self, day: str | None = None, limit: int = 500) -> list[dict]:
+        with self._conn() as conn:
+            if day:
+                rows = conn.execute(
+                    "SELECT * FROM llm_call_log WHERE date = ? ORDER BY id DESC LIMIT ?",
+                    (day, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM llm_call_log ORDER BY id DESC LIMIT ?", (limit,)
+                ).fetchall()
+        return [self._row_to_dict(r) for r in rows]
 
     @staticmethod
     def _row_to_dict(row: sqlite3.Row) -> dict:

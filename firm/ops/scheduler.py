@@ -68,6 +68,7 @@ def job_close_review() -> dict:
     from firm.learning.reviewer import run_regime_review
 
     review = run_regime_review(notify=True)
+    logger.info("close review complete — lessons injected: %d", review.get("lessons_injected", 0))
     return review
 
 
