@@ -247,7 +247,7 @@ class FirmDB:
             )
 
     def save_llm_call(self, record: dict[str, Any]) -> int:
-        now = datetime.now().isoformat(timespec="seconds")
+        record_date = record.get("date") or datetime.now().isoformat(timespec="seconds")[:10]
         with self._conn() as conn:
             cur = conn.execute(
                 """
@@ -256,7 +256,7 @@ class FirmDB:
                 ) VALUES (?,?,?,?,?,?)
                 """,
                 (
-                    record.get("date"),
+                    record_date,
                     record["model"],
                     record.get("tokens_in", 0),
                     record.get("tokens_out", 0),
