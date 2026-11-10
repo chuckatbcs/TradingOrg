@@ -46,7 +46,8 @@
     }
   },
   "packages": {
-    "PKG-SEC-001": {"status": "done", "verified_at": "2026-11-10T06:00:00Z"},
+    "PKG-SEC-001": {"status": "done", "verified_at": "2026-11-10T06:22:00Z",
+      "notes": "async subagent deleg_f74f325b completed; all acceptance criteria verified via python -c one-liner — paper days=0, live_mode=False, auto_exec=insufficient_paper_days; llm_gate.py patch landed correctly despite verifier false-positive warning"},
     "PKG-EXEC-001": {"status": "done", "verified_at": "2026-11-10T06:00:00Z"},
     "PKG-SVC-001": {"status": "done", "verified_at": "2026-11-10T06:00:00Z"},
     "PKG-TEST-001": {"status": "partial", "verified_at": "2026-11-10T06:00:00Z",
