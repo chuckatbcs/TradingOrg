@@ -6,6 +6,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from firm.config import FIRM_CONFIG
+from firm.learning.reviewer import run_regime_review
 from firm.ops.killswitch import evaluate_kill_switch, is_new_buy_blocked
 from firm.ops.notifications import notify
 from firm.portfolio.monitor import scan_all_positions
@@ -65,8 +66,6 @@ def job_close_review() -> dict:
     """End-of-day position sync and regime lesson injection."""
     logger.info("close review starting")
     sync_positions()
-    from firm.learning.reviewer import run_regime_review
-
     review = run_regime_review(notify=True)
     logger.info("close review complete — lessons injected: %d", review.get("lessons_injected", 0))
     return review

@@ -229,6 +229,14 @@ class FirmDB:
             ).fetchall()
         return [r["content"] for r in rows]
 
+    def list_lessons(self, limit: int = 1000) -> list[dict]:
+        """Return all lessons in the `lessons` table (no time filter)."""
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT id, content, source, created_at FROM lessons ORDER BY id"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
     def create_llm_call_log_table(self) -> None:
         """Guarantee the llm_call_log table exists (idempotent)."""
         with self._conn() as conn:

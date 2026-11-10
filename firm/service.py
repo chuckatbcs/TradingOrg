@@ -8,11 +8,10 @@ import sys
 
 import yfinance as yf
 
-from firm.config import FIRM_CONFIG
-from firm.ops import scheduler as firm_scheduler
-from firm.config import live_mode, paper_trading_days_count, ablation_positive
+from firm.config import FIRM_CONFIG, ablation_positive, live_mode, paper_trading_days_count
 from firm.execution.audit import log_execution, log_fused_signal
 from firm.execution.orders import execute_market_order
+from firm.ops import scheduler as firm_scheduler
 from firm.ops.killswitch import KillSwitch
 from firm.portfolio.sync import sync_positions
 from firm.risk.manager import PositionInfo, check_sector_limit

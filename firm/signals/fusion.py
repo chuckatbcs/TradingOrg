@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from firm.config import FIRM_CONFIG, live_mode, paper_trading_days_count, ablation_positive
+from firm.config import FIRM_CONFIG
 from firm.signals.llm_gate import evaluate_llm
 from firm.signals.models import FusedSignal
 from firm.signals.quant_gate import evaluate_quant

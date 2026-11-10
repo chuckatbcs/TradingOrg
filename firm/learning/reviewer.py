@@ -8,8 +8,8 @@ from datetime import datetime
 from firm.portfolio.monitor import scan_all_positions
 from firm.storage.db import FirmDB
 from firm.universe.regime import detect_regime
-from tradingagents.memory.log import TradingMemoryLog
 from tradingagents.default_config import DEFAULT_CONFIG
+from tradingagents.memory.log import TradingMemoryLog
 
 logger = logging.getLogger(__name__)
 

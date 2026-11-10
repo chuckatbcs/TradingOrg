@@ -4,28 +4,98 @@
 
 from __future__ import annotations
 
-
-
+import logging
 from dataclasses import dataclass, field
-
-
+from typing import Any
 
 import pandas as pd
-
 import yfinance as yf
-
 from stockstats import wrap as stockstats_wrap
 
-
-
 from firm.config import FIRM_CONFIG
+from firm.execution.alpaca import get_market_movers, get_most_actives
+from firm.universe.regime import detect_regime
+from firm.universe.watchlist import resolve_watchlist
+
+logger = logging.getLogger(__name__)
 
 
+def _candidate_symbols(*, top_n: int) -> list[str]:
+    """Fetch deterministic candidate pool from Alpaca most-actives + movers."""
+    cfg = FIRM_CONFIG
+    actives_top = max(1, min(cfg.market_screener_actives_top, 100))
+    try:
+        actives_resp = get_most_actives(top=actives_top, by="volume")
+    except Exception as exc:
+        logger.warning("Alpaca actives fetch failed: %s", exc)
+        actives_resp = {"most_actives": []}
+    symbols: set[str] = {
+        a["symbol"]
+        for a in actives_resp.get("most_actives") or []
+        if isinstance(a, dict) and a.get("symbol")
+    }
+    movers_top = max(1, min(50, actives_top))
+    try:
+        movers_resp = get_market_movers(market_type="stocks", top=movers_top)
+    except Exception as exc:
+        logger.warning("Alpaca movers fetch failed: %s", exc)
+        movers_resp = {"gainers": [], "losers": []}
+    for side in ("gainers", "losers"):
+        for row in movers_resp.get(side) or []:
+            if isinstance(row, dict) and row.get("symbol"):
+                symbols.add(row["symbol"])
+    return sorted(symbols)[:top_n * 5]
 
+
+def market_screener(
+    *,
+    top_n: int | None = None,
+    data_dir: Any = None,
+) -> list[str]:
+    """Return an automated top-N queue of discovered tickers.
+
+    Uses Alpaca most-actives/movers, applies price, volume-ratio and regime
+    gates, ranks candidates via the existing quantitative screener, caps output
+    at ``top_n``, and falls back to the static watchlist when fewer than three
+    qualified tickers are discovered.
+    """
+    if top_n is None:
+        top_n = max(1, FIRM_CONFIG.premarket_screen_top_n)
+
+    regime = detect_regime()
+    logger.info("market_screener regime=%s mult=%.2f", regime.label, regime.multiplier)
+    if regime.multiplier <= 0:
+        # regime filter: no new buys in bear market
+        return []
+
+    cfg = FIRM_CONFIG
+    filtered: list[tuple[float, str]] = []
+    for sym in _candidate_symbols(top_n=top_n):
+        screen = screen_symbol(sym)
+        if not screen.passed:
+            continue
+        close = screen.metrics.get("close", 0.0)
+        vol_ratio = screen.metrics.get("volume_ratio", 0.0)
+        if float(close) < cfg.market_screener_min_price:
+            continue
+        if vol_ratio < cfg.screener_volume_ratio_min:
+            continue
+        filtered.append((screen.score, sym))
+
+    # Deterministic sort: higher score first, then alphabetical symbol.
+    filtered.sort(key=lambda item: (-item[0], item[1]))
+    ranked = [sym for _, sym in filtered[:top_n]]
+
+    logger.info("market_screener discovered %d/%d qualifying", len(ranked), len(filtered))
+    if len(ranked) < 3:
+        fallback = resolve_watchlist(data_dir=data_dir)
+        seen = set(ranked)
+        ranked = ranked + [s for s in fallback if s not in seen][: top_n - len(ranked)]
+
+    return ranked[:top_n]
 
 
 @dataclass
-
 class ScreenResult:
 
     ticker: str

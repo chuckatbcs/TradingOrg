@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import os
-from datetime import date, datetime
 from dataclasses import dataclass, field, fields
+from datetime import datetime
 from pathlib import Path
-
 
 try:
     from dotenv import find_dotenv, load_dotenv
@@ -117,7 +116,7 @@ class FirmConfig:
     live_mode_env: str = os.environ.get("LIVE_MODE", "0")
 
     @classmethod
-    def from_env(cls) -> "FirmConfig":
+    def from_env(cls) -> FirmConfig:
         mode = os.environ.get("FIRM_TRADING_MODE", "paper").strip().lower()
         paper_url = "https://paper-api.alpaca.markets"
         live_url = "https://api.alpaca.markets"
@@ -171,7 +170,7 @@ class FirmConfig:
         )
 
     @classmethod
-    def from_merged(cls) -> "FirmConfig":
+    def from_merged(cls) -> FirmConfig:
         """Defaults <- user_settings.json <- env (env wins when set)."""
         from firm.user_settings import TUNABLE_ENV, TUNABLE_KEYS, load_user_settings
 
