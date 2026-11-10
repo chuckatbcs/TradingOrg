@@ -14,7 +14,6 @@ from stockstats import wrap as stockstats_wrap
 
 from firm.config import FIRM_CONFIG
 from firm.execution.alpaca import get_market_movers, get_most_actives
-from firm.universe.regime import detect_regime
 from firm.universe.watchlist import resolve_watchlist
 
 logger = logging.getLogger(__name__)
@@ -61,12 +60,6 @@ def market_screener(
     """
     if top_n is None:
         top_n = max(1, FIRM_CONFIG.premarket_screen_top_n)
-
-    regime = detect_regime()
-    logger.info("market_screener regime=%s mult=%.2f", regime.label, regime.multiplier)
-    if regime.multiplier <= 0:
-        # regime filter: no new buys in bear market
-        return []
 
     cfg = FIRM_CONFIG
     filtered: list[tuple[float, str]] = []
