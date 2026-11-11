@@ -955,10 +955,22 @@ def firm_killswitch_events(limit: int = 50):
 
 @app.get("/api/firm/llm-cost")
 def firm_llm_cost(day: str | None = None):
+    from datetime import date
     from firm.storage.db import FirmDB
 
     db = FirmDB()
-    calls = db.list_llm_calls(day=day, limit=500)
+    db.create_llm_call_log_table()
+    with db._conn() as conn:
+        if day:
+            rows = conn.execute(
+                "SELECT * FROM llm_call_log WHERE date = ? ORDER BY id DESC", (day,)
+            ).fetchall()
+        else:
+            today_str = date.today().isoformat()
+            rows = conn.execute(
+                "SELECT * FROM llm_call_log WHERE date = ? ORDER BY id DESC", (today_str,)
+            ).fetchall()
+    calls = [dict(r) for r in rows]
     today_total = sum(c.get("cost_usd", 0) for c in calls)
     return {
         "calls": calls[:50],
