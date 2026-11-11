@@ -41,7 +41,12 @@ if (-not (Test-Path $Python)) {
 # 3. Run tests
 Write-Host ""
 Write-Host "[*] Running firm tests..." -ForegroundColor Yellow
-& $Python -m pytest tests/test_firm*.py -q
+$testFiles = Get-ChildItem "$Root/tests/test_firm*.py" | ForEach-Object { $_.FullName }
+if ($testFiles.Count -eq 0) {
+    Write-Host "[FAIL] No firm test files found in tests/" -ForegroundColor Red
+    exit 1
+}
+& $Python -m pytest @testFiles -q
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[FAIL] Tests failed. Fix before proceeding." -ForegroundColor Red
     exit 1
