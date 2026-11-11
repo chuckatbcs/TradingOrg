@@ -2080,7 +2080,7 @@ on("firm-scheduler-start-btn", "click", async () => {
     await fetchJSON("/api/firm/scheduler/start", { method: "POST" });
     await loadSchedulerStatus();
     refreshFirmDashboard();
-  } catch (e) { */ ignore */ }
+  } catch (e) { /* ignore */ }
 });
 
 on("firm-scheduler-stop-btn", "click", async () => {
@@ -2088,7 +2088,7 @@ on("firm-scheduler-stop-btn", "click", async () => {
     await fetchJSON("/api/firm/scheduler/stop", { method: "POST" });
     await loadSchedulerStatus();
     refreshFirmDashboard();
-  } catch (e) { */ ignore */ }
+  } catch (e) { /* ignore */ }
 });
 
 init();
