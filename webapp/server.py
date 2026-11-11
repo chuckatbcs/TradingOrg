@@ -935,6 +935,57 @@ def firm_ablation():
     return {"snapshots": snapshots[:20], "count": len(snapshots)}
 
 
+@app.get("/api/firm/executions")
+def firm_executions(limit: int = 50):
+    from firm.storage.db import FirmDB
+
+    return {"executions": FirmDB().list_executions(limit=limit)}
+
+
+@app.get("/api/firm/killswitch/events")
+def firm_killswitch_events(limit: int = 50):
+    from firm.storage.db import FirmDB
+
+    with FirmDB()._conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM kill_switch_events ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return {"events": [dict(r) for r in rows]}
+
+
+@app.get("/api/firm/llm-cost")
+def firm_llm_cost(day: str | None = None):
+    from firm.storage.db import FirmDB
+
+    db = FirmDB()
+    calls = db.list_llm_calls(day=day, limit=500)
+    today_total = sum(c.get("cost_usd", 0) for c in calls)
+    return {
+        "calls": calls[:50],
+        "total_calls": len(calls),
+        "total_cost_usd": round(today_total, 4),
+        "cap_daily": 10.0,
+        "under_cap": today_total < 10.0,
+    }
+
+
+@app.get("/api/firm/db-stats")
+def firm_db_stats():
+    from firm.storage.db import FirmDB
+
+    db = FirmDB()
+    with db._conn() as conn:
+        tables = ["fused_signals", "executions", "positions", "kill_switch_events", "lessons", "llm_call_log", "ablation_snapshots"]
+        stats = {}
+        for t in tables:
+            try:
+                cnt = conn.execute(f"SELECT COUNT(*) FROM {t}").scalar()
+                stats[t] = cnt
+            except Exception:
+                stats[t] = 0
+    return {"tables": stats}
+
+
 @app.post("/api/firm/execute/{run_id}")
 def firm_execute(run_id: str):
     run = manager.get_run(run_id)

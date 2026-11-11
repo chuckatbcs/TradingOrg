@@ -1440,6 +1440,14 @@ async function refreshFirmDashboard() {
       const run = await fetchJSON(`/api/runs/${currentRunId}`);
       renderFusionForRun(run);
     }
+    await loadSchedulerStatus();
+    await loadKillswitchStatus();
+    await loadLessons();
+    await loadAblation();
+    await loadExecutions();
+    await loadKillswitchEvents();
+    await loadLlmCost();
+    await loadDbStats();
   } catch (e) { /* ignore */ }
 }
 
@@ -1501,6 +1509,67 @@ async function loadAblation() {
       <thead><tr><th>Date</th><th>Ticker</th><th>Quant</th><th>LLM</th><th>Fused</th><th>Regime</th></tr></thead>
       <tbody>${snaps.map((s) =>
         `<tr><td>${s.date}</td><td>${s.ticker}</td><td>${s.quant_score?.toFixed(2)}</td><td>${s.llm_score?.toFixed(2)}</td><td>${s.fused_score?.toFixed(2)}</td><td>${s.regime}</td></tr>`
+      ).join("")}</tbody>
+    </table>`;
+  } catch (e) { /* ignore */ }
+}
+
+async function loadExecutions() {
+  try {
+    const data = await fetchJSON("/api/firm/executions");
+    const el = $("firm-executions");
+    if (!el) return;
+    const execs = data.executions || [];
+    if (!execs.length) { el.textContent = "No executions yet."; return; }
+    el.innerHTML = `<table class="firm-table">
+      <thead><tr><th>Time</th><th>Ticker</th><th>Side</th><th>Qty</th><th>Status</th></tr></thead>
+      <tbody>${execs.map((e) =>
+        `<tr><td>${(e.created_at||"").slice(0,16)}</td><td>${e.ticker}</td><td>${e.side}</td><td>${e.qty}</td><td>${e.status}</td></tr>`
+      ).join("")}</tbody>
+    </table>`;
+  } catch (e) { /* ignore */ }
+}
+
+async function loadKillswitchEvents() {
+  try {
+    const data = await fetchJSON("/api/firm/killswitch/events");
+    const el = $("firm-ks-events");
+    if (!el) return;
+    const events = data.events || [];
+    if (!events.length) { el.textContent = "No kill-switch events."; return; }
+    el.innerHTML = `<table class="firm-table">
+      <thead><tr><th>Time</th><th>Type</th><th>Loss%</th><th>Message</th></tr></thead>
+      <tbody>${events.map((e) =>
+        `<tr><td>${(e.created_at||"").slice(0,16)}</td><td>${e.event_type}</td><td>${(e.loss_pct||0).toFixed(2)}%</td><td>${e.message||""}</td></tr>`
+      ).join("")}</tbody>
+    </table>`;
+  } catch (e) { /* ignore */ }
+}
+
+async function loadLlmCost() {
+  try {
+    const data = await fetchJSON("/api/firm/llm-cost");
+    const el = $("firm-llm-cost");
+    if (!el) return;
+    const total = data.total_cost_usd ?? 0;
+    const cap = data.cap_daily ?? 10;
+    const pct = Math.min(100, (total / cap * 100)).toFixed(1);
+    const color = total >= cap ? "red" : total >= cap * 0.8 ? "orange" : "green";
+    el.innerHTML = `<p><b>Today's spend:</b> $${total.toFixed(4)} / $${cap.toFixed(2)} (<span style="color:${color}">${pct}%</span>)</p>
+      <p>Calls: ${data.total_calls ?? 0} &nbsp;|&nbsp; Status: ${data.under_cap ? "<span style='color:green'>Under cap</span>" : "<span style='color:red'>CAP EXCEEDED</span>"}</p>`;
+  } catch (e) { /* ignore */ }
+}
+
+async function loadDbStats() {
+  try {
+    const data = await fetchJSON("/api/firm/db-stats");
+    const el = $("firm-db-stats");
+    if (!el) return;
+    const tables = data.tables || {};
+    el.innerHTML = `<table class="firm-table">
+      <thead><tr><th>Table</th><th>Rows</th></tr></thead>
+      <tbody>${Object.entries(tables).map(([k,v]) =>
+        `<tr><td>${k}</td><td>${v}</td></tr>`
       ).join("")}</tbody>
     </table>`;
   } catch (e) { /* ignore */ }
