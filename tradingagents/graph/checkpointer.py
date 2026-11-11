@@ -13,7 +13,7 @@ from pathlib import Path
 
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-from tradingagents.dataflows.symbols import safe_ticker_component
+from tradingagents.dataflows.utils import safe_ticker_component
 
 
 def _db_path(data_dir: str | Path, ticker: str) -> Path:
@@ -25,17 +25,9 @@ def _db_path(data_dir: str | Path, ticker: str) -> Path:
     return p / f"{safe}.db"
 
 
-def thread_id(ticker: str, date: str, signature: str = "") -> str:
-    """Deterministic thread ID for a ticker+date pair.
-
-    ``signature`` folds in graph-shape-affecting run choices so a resume under a
-    different graph can't reuse this checkpoint (#1089); omitting it keeps the
-    legacy ID.
-    """
-    base = f"{ticker.upper()}:{date}"
-    if signature:
-        base = f"{base}:{signature}"
-    return hashlib.sha256(base.encode()).hexdigest()[:16]
+def thread_id(ticker: str, date: str) -> str:
+    """Deterministic thread ID for a ticker+date pair."""
+    return hashlib.sha256(f"{ticker.upper()}:{date}".encode()).hexdigest()[:16]
 
 
 @contextmanager
@@ -51,12 +43,17 @@ def get_checkpointer(data_dir: str | Path, ticker: str) -> Generator[SqliteSaver
         conn.close()
 
 
-def checkpoint_step(data_dir: str | Path, ticker: str, date: str, signature: str = "") -> int | None:
+def has_checkpoint(data_dir: str | Path, ticker: str, date: str) -> bool:
+    """Check whether a resumable checkpoint exists for ticker+date."""
+    return checkpoint_step(data_dir, ticker, date) is not None
+
+
+def checkpoint_step(data_dir: str | Path, ticker: str, date: str) -> int | None:
     """Return the step number of the latest checkpoint, or None if none exists."""
     db = _db_path(data_dir, ticker)
     if not db.exists():
         return None
-    tid = thread_id(ticker, date, signature)
+    tid = thread_id(ticker, date)
     with get_checkpointer(data_dir, ticker) as saver:
         config = {"configurable": {"thread_id": tid}}
         cp = saver.get_tuple(config)
@@ -66,28 +63,22 @@ def checkpoint_step(data_dir: str | Path, ticker: str, date: str, signature: str
 
 
 def clear_all_checkpoints(data_dir: str | Path) -> int:
-    """Remove all checkpoint databases. Returns the number of databases deleted.
-
-    SQLite keeps committed state in ``-wal`` and ``-shm`` files beside the
-    database, so deleting only the ``.db`` leaves a cleared checkpoint with data
-    still on disk.
-    """
+    """Remove all checkpoint DBs. Returns number of files deleted."""
     cp_dir = Path(data_dir) / "checkpoints"
     if not cp_dir.exists():
         return 0
     dbs = list(cp_dir.glob("*.db"))
     for db in dbs:
-        for path in (db, *cp_dir.glob(f"{db.name}-*")):
-            path.unlink(missing_ok=True)
+        db.unlink()
     return len(dbs)
 
 
-def clear_checkpoint(data_dir: str | Path, ticker: str, date: str, signature: str = "") -> None:
+def clear_checkpoint(data_dir: str | Path, ticker: str, date: str) -> None:
     """Remove checkpoint for a specific ticker+date by deleting the thread's rows."""
     db = _db_path(data_dir, ticker)
     if not db.exists():
         return
-    tid = thread_id(ticker, date, signature)
+    tid = thread_id(ticker, date)
     conn = sqlite3.connect(str(db))
     try:
         for table in ("writes", "checkpoints"):

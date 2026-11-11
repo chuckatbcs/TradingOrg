@@ -63,18 +63,6 @@ include = ["tradingagents*", "cli*", "webapp*", "firm*"]
 cli = ["static/*"]
 webapp = ["static/*"]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "-ra --strict-markers"
-markers = [
-    "unit: fast isolated unit tests",
-    "integration: tests requiring external services",
-    "smoke: quick sanity-check tests",
-]
-filterwarnings = [
-    "ignore::DeprecationWarning",
-]
-
 [tool.ruff]
 line-length = 100
 target-version = "py310"
@@ -95,3 +83,12 @@ ignore = ["E501"]
 # Keep multiple aliased names from one module in a single combined import block
 # (e.g. the vendor re-exports in interface.py) instead of one statement per name.
 combine-as-imports = true
+
+[tool.pytest.ini_options]
+filterwarnings = ["ignore::DeprecationWarning"]
+markers = [
+    "unit: unit tests",
+    "integration: integration tests",
+]
+addopts = "-q --tb=short"
+minversion = "8.0"
