@@ -1443,6 +1443,69 @@ async function refreshFirmDashboard() {
   } catch (e) { /* ignore */ }
 }
 
+async function loadSchedulerStatus() {
+  try {
+    const state = await fetchJSON("/api/firm/scheduler");
+    const el = $("firm-scheduler-status");
+    const startBtn = $("firm-scheduler-start-btn");
+    const stopBtn = $("firm-scheduler-stop-btn");
+    if (!el) return;
+    el.textContent = `Enabled: ${state.enabled}, Running: ${state.running}`;
+    el.className = state.running ? "note success" : "note warning";
+    if (startBtn) startBtn.disabled = state.running || !state.enabled;
+    if (stopBtn) stopBtn.disabled = !state.running;
+  } catch (e) { /* ignore */ }
+}
+
+async function loadKillswitchStatus() {
+  try {
+    const ks = await fetchJSON("/api/firm/killswitch");
+    const el = $("firm-killswitch-status");
+    if (!el) return;
+    const blocked = ks.new_buy_blocked || false;
+    const dailyLoss = (ks.daily_loss_pct ?? 0).toFixed(2);
+    const limit = (ks.daily_loss_limit_pct ?? 3).toFixed(0);
+    el.innerHTML = `<p><b>Status:</b> ${blocked ? "<span class='error'>BUY BLOCKED</span>" : "<span class='success'>ACTIVE</span>"}</p>
+      <p>Daily loss: ${dailyLoss}% (limit: ${limit}%)</p>
+      <p>Triggered: ${ks.triggered ? "Yes" : "No"}</p>`;
+  } catch (e) { /* ignore */ }
+}
+
+async function loadLessons() {
+  try {
+    const data = await fetchJSON("/api/firm/lessons");
+    const el = $("firm-lessons");
+    if (!el) return;
+    const lessons = data.lessons || [];
+    if (!lessons.length) {
+      el.textContent = "No lessons yet.";
+      return;
+    }
+    el.innerHTML = lessons.slice(0, 10).map((l) =>
+      `<div class="lesson-item"><small>${l.created_at?.slice(0, 10)}</small> [${l.source}] ${l.content}</div>`
+    ).join("");
+  } catch (e) { /* ignore */ }
+}
+
+async function loadAblation() {
+  try {
+    const data = await fetchJSON("/api/firm/ablation");
+    const el = $("firm-ablation");
+    if (!el) return;
+    const snaps = data.snapshots || [];
+    if (!snaps.length) {
+      el.textContent = "No ablation data yet.";
+      return;
+    }
+    el.innerHTML = `<table class="firm-table">
+      <thead><tr><th>Date</th><th>Ticker</th><th>Quant</th><th>LLM</th><th>Fused</th><th>Regime</th></tr></thead>
+      <tbody>${snaps.map((s) =>
+        `<tr><td>${s.date}</td><td>${s.ticker}</td><td>${s.quant_score?.toFixed(2)}</td><td>${s.llm_score?.toFixed(2)}</td><td>${s.fused_score?.toFixed(2)}</td><td>${s.regime}</td></tr>`
+      ).join("")}</tbody>
+    </table>`;
+  } catch (e) { /* ignore */ }
+}
+
 const SETTINGS_GROUP_LABELS = {
   screener: "Screener thresholds",
   universe: "Universe & market scan",
@@ -2011,5 +2074,21 @@ on("firm-backtest-run", "click", async () => {
 
 on("firm-backtest-start", "change", validateBacktestDates);
 on("firm-backtest-end", "change", validateBacktestDates);
+
+on("firm-scheduler-start-btn", "click", async () => {
+  try {
+    await fetchJSON("/api/firm/scheduler/start", { method: "POST" });
+    await loadSchedulerStatus();
+    refreshFirmDashboard();
+  } catch (e) { */ ignore */ }
+});
+
+on("firm-scheduler-stop-btn", "click", async () => {
+  try {
+    await fetchJSON("/api/firm/scheduler/stop", { method: "POST" });
+    await loadSchedulerStatus();
+    refreshFirmDashboard();
+  } catch (e) { */ ignore */ }
+});
 
 init();

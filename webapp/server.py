@@ -806,7 +806,7 @@ def firm_screen(top_n: int = 10, pass_only: bool = False):
 
 @app.post("/api/firm/queue-screen")
 def firm_queue_screen(
-    req: QueueScreenRequest | None = Body(default=None),
+    req: QueueScreenRequest | None = Body(default=None),  # type: ignore[call-arg]
     top_n: int | None = None,
 ):
     """Screen watchlist and queue top finalists for TradingAgents analysis."""
@@ -893,6 +893,46 @@ def firm_killswitch():
     from firm.ops.killswitch import KillSwitch
 
     return KillSwitch().status()
+
+
+@app.get("/api/firm/scheduler")
+def firm_scheduler_state():
+    from firm.service import scheduler_state
+
+    return scheduler_state()
+
+
+@app.post("/api/firm/scheduler/start")
+def firm_scheduler_start():
+    from firm.service import start_scheduler_service
+
+    started = start_scheduler_service()
+    return {"started": started}
+
+
+@app.post("/api/firm/scheduler/stop")
+def firm_scheduler_stop():
+    from firm.service import stop_scheduler_service
+
+    stopped = stop_scheduler_service()
+    return {"stopped": stopped}
+
+
+@app.get("/api/firm/lessons")
+def firm_lessons():
+    from firm.storage.db import FirmDB
+
+    db = FirmDB()
+    return {"lessons": db.list_lessons(limit=50)}
+
+
+@app.get("/api/firm/ablation")
+def firm_ablation():
+    from firm.storage.db import FirmDB
+
+    db = FirmDB()
+    snapshots = db.list_ablation_snapshots(days=30)
+    return {"snapshots": snapshots[:20], "count": len(snapshots)}
 
 
 @app.post("/api/firm/execute/{run_id}")

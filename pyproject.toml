@@ -74,7 +74,7 @@ extend-exclude = ["results", "worklog"]
 # by the formatter; whole-repo `ruff format` adoption is deferred until the
 # open-PR backlog clears, to avoid mass merge conflicts.
 select = ["E", "W", "F", "I", "B", "UP", "C4", "SIM"]
-ignore = ["E501"]
+ignore = ["E501", "B008"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/__init__.py" = ["F401"]   # intentional re-exports

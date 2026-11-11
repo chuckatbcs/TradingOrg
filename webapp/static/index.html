@@ -275,6 +275,36 @@
     </button>
     <p class="help-hint">Enabled when fusion passes; submits a simulated order to the paper broker.</p>
     <div id="firm-execute-result" class="note"></div>
+
+    <div class="section-head">
+      <h3>Scheduler Control</h3>
+      <p class="help-hint">Start or stop the persistent daily scheduler.</p>
+    </div>
+    <div class="firm-card">
+      <div id="firm-scheduler-status" class="note">Loading&hellip;</div>
+      <div class="firm-btn-row">
+        <button type="button" id="firm-scheduler-start-btn" class="inline-btn primary" disabled>Start Scheduler</button>
+        <button type="button" id="firm-scheduler-stop-btn" class="inline-btn" disabled>Stop Scheduler</button>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h3>Kill-Switch Status</h3>
+      <p class="help-hint">Daily loss limit and new-buy block status.</p>
+    </div>
+    <div id="firm-killswitch-status" class="firm-table-wrap note">Loading&hellip;</div>
+
+    <div class="section-head">
+      <h3>Lessons &amp; Insights</h3>
+      <p class="help-hint">Regime reviews and improvement items from ablation.</p>
+    </div>
+    <div id="firm-lessons" class="firm-table-wrap note">No lessons yet.</div>
+
+    <div class="section-head">
+      <h3>Ablation Summary</h3>
+      <p class="help-hint">Quant vs LLM vs Hybrid performance deltas.</p>
+    </div>
+    <div id="firm-ablation" class="firm-table-wrap note">No ablation data yet.</div>
   </section>
 </main>
 
