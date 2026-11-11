@@ -274,18 +274,52 @@ class FirmDB:
             )
             return int(cur.lastrowid)
 
-    def list_llm_calls(self, day: str | None = None, limit: int = 500) -> list[dict]:
+    def create_ablation_snapshots_table(self) -> None:
+        """Create ablation_snapshots table."""
         with self._conn() as conn:
-            if day:
-                rows = conn.execute(
-                    "SELECT * FROM llm_call_log WHERE date = ? ORDER BY id DESC LIMIT ?",
-                    (day, limit),
-                ).fetchall()
-            else:
-                rows = conn.execute(
-                    "SELECT * FROM llm_call_log ORDER BY id DESC LIMIT ?", (limit,)
-                ).fetchall()
-        return [self._row_to_dict(r) for r in rows]
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS ablation_snapshots (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    date TEXT NOT NULL,
+                    ticker TEXT NOT NULL,
+                    quant_score REAL,
+                    llm_score REAL,
+                    fused_score REAL,
+                    regime TEXT,
+                    spy_return REAL,
+                    created_at TEXT NOT NULL
+                );
+            """)
+
+    def save_ablation_snapshot(self, snapshot: dict[str, Any]) -> int:
+        now = datetime.now().isoformat(timespec="seconds")
+        with self._conn() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO ablation_snapshots (
+                    date, ticker, quant_score, llm_score, fused_score, regime, spy_return, created_at
+                ) VALUES (?,?,?,?,?,?,?,?)
+                """,
+                (
+                    snapshot["date"],
+                    snapshot["ticker"],
+                    snapshot.get("quant_score"),
+                    snapshot.get("llm_score"),
+                    snapshot.get("fused_score"),
+                    snapshot.get("regime"),
+                    snapshot.get("spy_return"),
+                    now,
+                ),
+            )
+            return int(cur.lastrowid)
+
+    def list_ablation_snapshots(self, days: int = 7) -> list[dict]:
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT * FROM ablation_snapshots WHERE date >= date('now', '-' || ? || ' days') ORDER BY id DESC",
+                (days,),
+            ).fetchall()
+        return [dict(r) for r in rows]
 
     @staticmethod
     def _row_to_dict(row: sqlite3.Row) -> dict:

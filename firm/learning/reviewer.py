@@ -6,7 +6,9 @@ import logging
 from datetime import datetime
 
 from firm.portfolio.monitor import scan_all_positions
-from firm.storage.db import FirmDB
+from firm.backtest.ablation_tracker import weekly_ablation_summary
+from firm.learning.improvement_queue import generate_improvements, queue_improvements
+
 from firm.universe.regime import detect_regime
 from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.memory.log import TradingMemoryLog
@@ -76,7 +78,9 @@ def run_regime_review(*, notify: bool = True) -> dict:
     """End-of-day review: lessons + optional Discord alert."""
     regime = detect_regime()
     lessons = generate_regime_lessons()
-    count = inject_lessons_to_memory(lessons)
+    summary = weekly_ablation_summary(days=7)
+    items = generate_improvements(summary)
+    count += queue_improvements(items)
 
     result = {
         "regime": regime.label,

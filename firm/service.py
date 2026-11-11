@@ -17,9 +17,17 @@ from firm.portfolio.sync import sync_positions
 from firm.risk.manager import PositionInfo, check_sector_limit
 from firm.risk.sizing import apply_regime_size_multiplier, compute_order_qty
 from firm.signals.fusion import fuse_run
-from firm.universe.watchlist import sector_for
+from firm.universe.screener import market_screener
+from firm.universe.watchlist import resolve_watchlist, sector_for
 
 logger = logging.getLogger(__name__)
+
+
+def resolve_universe(mode: str = "watchlist") -> list[str]:
+    """Resolve ticker universe based on mode."""
+    if mode == "screener":
+        return market_screener()
+    return resolve_watchlist()
 
 
 def evaluate_and_store_fusion(run: dict) -> dict:
