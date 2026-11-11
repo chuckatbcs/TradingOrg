@@ -61,13 +61,26 @@ if ($TestOnly) {
 
 # 4. Find open port
 if ($Port -eq 0) {
-    do {
-        $Port = Get-Random -Minimum 8000 -Maximum 9000
-        $sock = New-Object System.Net.Sockets.TcpClient("localhost", $Port)
-        $sock.Close()
-    } while ($false)
-} catch {
-    # Port is free
+    $Port = 8000
+    for ($attempt = 0; $attempt -lt 50; $attempt++) {
+        $sock = New-Object System.Net.Sockets.TcpClient
+        try {
+            $connect = $sock.BeginConnect("localhost", $Port, $null, $null)
+            $wait = $connect.AsyncWaitHandle.WaitOne(200)
+            if (-not $wait -or $sock.Connected) {
+                # Port in use, try next
+                $Port++
+            } else {
+                # Port is free
+                break
+            }
+        } catch {
+            # Port is free
+            break
+        } finally {
+            $sock.Close()
+        }
+    }
 }
 
 # 5. Ensure DB directory
