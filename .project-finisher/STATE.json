@@ -6,8 +6,8 @@
   "last_run_id": "2026-11-12T19-40-00Z-run006",
   "last_mode": "REPAIR",
   "baseline_commit": "f01a7af083ca037ee63265ceabc5bff39679db8f",
-  "current_work_commit": "f01a7af083ca037ee63265ceabc5bff39679db8f",
-  "last_independently_verified_commit": "f01a7af083ca037ee63265ceabc5bff39679db8f",
+  "current_work_commit": "fd5c490",
+  "last_independently_verified_commit": "fd5c490",
   "acceptance_fingerprint": "sha256:pipeline_frontend_redesign_verified",
   "requirements": {
     "AC-001": "PASS",
