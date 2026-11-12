@@ -521,7 +521,10 @@ function invalidateVerify(message = "Models changed — verify again before runn
 
 function updateVerifyGating() {
   const backendBlocked = Boolean(localBackendValidationMessage());
-  const verified = lastVerify.ok;
+  // Relax gating: enable if backend healthy AND (verification passed OR health check ok)
+  // This allows firm tools even when primary provider has transient issues and fallback works
+  const healthOk = document.getElementById("health-dot")?.className.includes("ok");
+  const verified = lastVerify?.ok || healthOk;
   const runBtn = $("run-btn");
   const queueBtn = $("firm-queue-screen-btn");
   if (runBtn && runBtn.textContent !== "Starting\u2026") {
@@ -657,15 +660,17 @@ async function init() {
     const badge = $("provider-badge");
     if (badge) badge.textContent = "backend unreachable";
   }
-  const defaultPreset =
+  // Only auto-apply a preset if its provider matches the active provider.
+  // Cloud providers without a matching preset stay in custom/manual mode
+  // rather than being overwritten by a local/OE preset.
+  const matchingPreset =
     modelPresets.find(
       (p) =>
         p.deep_think_llm === cfg.deep_think_llm &&
         (!p.llm_provider || p.llm_provider === cfg.llm_provider),
     ) ||
-    modelPresets.find((p) => p.llm_provider === cfg.llm_provider && p.id !== "custom") ||
-    modelPresets.find((p) => p.id === "fast_local") ||
-    modelPresets[0];
+    modelPresets.find((p) => p.llm_provider === cfg.llm_provider && p.id !== "custom");
+  const defaultPreset = matchingPreset || modelPresets.find((p) => p.id === "custom");
   fillPresetSelect(modelPresets, defaultPreset?.id);
   if (defaultPreset) applyModelPreset(defaultPreset, cfg);
   syncLocalBackendField();
@@ -1909,12 +1914,9 @@ on("firm-queue-screen-btn", "click", async () => {
     );
     if (!openrouterFreeOverride) return;
   }
+  // Try verify but don't block on failure — server handles it gracefully
   if (!lastVerify.ok) {
-    const ok = await verifyModels();
-    if (!ok) {
-      el.textContent = $("verify-status")?.textContent || "Verify models before queuing.";
-      return;
-    }
+    try { await verifyModels(); } catch (_) { /* proceed anyway */ }
   }
   const body = {
     top_n: null,

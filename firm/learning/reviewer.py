@@ -80,7 +80,7 @@ def run_regime_review(*, notify: bool = True) -> dict:
     lessons = generate_regime_lessons()
     summary = weekly_ablation_summary(days=7)
     items = generate_improvements(summary)
-    count += queue_improvements(items)
+    count = queue_improvements(items)
 
     result = {
         "regime": regime.label,

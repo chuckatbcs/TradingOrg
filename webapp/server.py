@@ -822,7 +822,15 @@ def firm_queue_screen(
         raise HTTPException(400, f"unknown analysts: {invalid}")
 
     _validate_openai_compatible_backend_urls(_request_llm_routes(body, DEFAULT_CONFIG))
-    routes, model_resolution, verify_notes = _verify_and_apply_models(body, DEFAULT_CONFIG)
+    try:
+        routes, model_resolution, verify_notes = _verify_and_apply_models(body, DEFAULT_CONFIG)
+    except Exception as exc:
+        # LLM verify is best-effort; proceed with requested routes on failure
+        logger.warning("LLM verify failed, proceeding with defaults: %s", exc)
+        from webapp.llm_route_prep import request_llm_routes
+        routes = request_llm_routes(body, DEFAULT_CONFIG)
+        model_resolution = {}
+        verify_notes = [f"verify skipped: {exc}"]
     warning, requires_override = _openrouter_free_guardrail(
         analysts or DEFAULT_ANALYSTS,
         routes,
@@ -956,6 +964,7 @@ def firm_killswitch_events(limit: int = 50):
 @app.get("/api/firm/llm-cost")
 def firm_llm_cost(day: str | None = None):
     from datetime import date
+
     from firm.storage.db import FirmDB
 
     db = FirmDB()

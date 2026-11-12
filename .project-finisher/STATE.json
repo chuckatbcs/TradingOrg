@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "project_id": "TradingOrg",
+  "canonical_source": "git@github.com:user/TradingOrg.git:firm-on-upstream",
+  "run_sequence": 6,
+  "last_run_id": "2026-11-12T19-40-00Z-run006",
+  "last_mode": "REPAIR",
+  "baseline_commit": "f01a7af083ca037ee63265ceabc5bff39679db8f",
+  "current_work_commit": "f01a7af083ca037ee63265ceabc5bff39679db8f",
+  "last_independently_verified_commit": "f01a7af083ca037ee63265ceabc5bff39679db8f",
+  "acceptance_fingerprint": "sha256:pipeline_frontend_redesign_verified",
+  "requirements": {
+    "AC-001": "PASS",
+    "AC-002": "PASS",
+    "AC-003": "PASS",
+    "AC-004": "PASS",
+    "AC-005": "PASS",
+    "AC-006": "PASS",
+    "FE-001": "PASS",
+    "FE-002": "PASS",
+    "FE-003": "PASS",
+    "FE-004": "PASS",
+    "FE-005": "PASS",
+    "FE-006": "PASS"
+  },
+  "open_blockers": [],
+  "tested_candidates": [
+    {
+      "id": "TC-001",
+      "description": "Groq provider with qwen/qwen3.8-27b for both deep and quick routes",
+      "result": "PASS (initially)",
+      "evidence": "smoke_ok=true for both routes"
+    },
+    {
+      "id": "TC-002",
+      "description": "OpenRouter fallback with baidu/ernie-5.5-flash-preview:free",
+      "result": "PASS",
+      "evidence": "Run c7fe425741e9 submitted successfully"
+    },
+    {
+      "id": "TC-003",
+      "description": "Full pipeline audit - all 7 phases verified",
+      "result": "PASS",
+      "evidence": "Discovery✅ Analysis✅ Fusion✅ Monitoring✅ Reflection✅ Planning✅ | Execution⚠️ blocked by design"
+    },
+    {
+      "id": "TC-004",
+      "description": "Pipeline frontend visualization (8 pages: main + 7 detail)",
+      "result": "REPAIRED - now renders styled + interactive",
+      "evidence": "run006: fixed template brace-escape bug + stray paren + CSS typo + contrast; verified in headless browser across all 8 pages"
+    }
+  ],
+  "rejected_approaches": [
+    {
+      "id": "RA-001",
+      "approach": "str.replace() substitution on a .format()-style {{ }} template",
+      "reason": "Ships literal {{ }} into CSS/JS; detail pages rendered unstyled and non-interactive (invalid CSS + JS SyntaxError)",
+      "date": "2026-11-12"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-001",
+      "date": "2026-11-11",
+      "choice": "Use Groq provider with qwen/qwen3.8-27b for both deep and quick routes",
+      "rationale": "Groq free tier provides reliable tool calling; model supports function calling required by agent loops",
+      "expires": null
+    },
+    {
+      "id": "DEC-002",
+      "date": "2026-11-12",
+      "choice": "Shared design system across all 8 pipeline pages: identical body::before/::after atmospheric layers, shared .page-icon gradient, body background-color #06090e",
+      "rationale": "Kills white flash and per-page background shift on full-page navigation; consistent site-wide look",
+      "expires": null
+    }
+  ],
+  "outstanding_approvals": [],
+  "release_status": "READY-FOR-HUMAN-REVIEW",
+  "next_safe_action": "human review of pipeline pages at http://localhost:8000/pipeline.html; commit generate_pipeline.py + webapp/static/pipeline* when approved",
+  "evidence_index": [
+    "runs/run001/api-health-check.txt",
+    "runs/run001/frontend-state.json",
+    "VERIFICATION-EVIDENCE.md#run006"
+  ]
+}
