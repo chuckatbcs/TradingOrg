@@ -471,22 +471,27 @@
         .live-indicator { display: inline-flex; align-items: center; gap: 6px; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--green); }
         .live-indicator::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green-glow); animation: live-pulse 1.5s ease-in-out infinite; }
         @keyframes live-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .skip-link { position: absolute; left: -9999px; top: 8px; z-index: 9999; background: var(--accent); color: #fff; padding: 8px 14px; border-radius: var(--radius-sm); font-weight: 600; text-decoration: none; }
+        .skip-link:focus { left: 16px; outline: none; box-shadow: var(--focus-ring); }
+        input, select, textarea { color-scheme: dark; }
     </style>
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <header class="header" role="banner">
         <div class="header-inner">
-            <a href="/static/pipeline.html" class="brand" aria-label="Trading Pipeline Home">
+            <a href="/pipeline" class="brand" aria-label="Trading Pipeline Home">
                 <div class="brand-mark">TA</div>
                 <div class="brand-text">
-                    <span class="brand-title">TradingAgents Pipeline</span>
-                    <span class="brand-subtitle">Autonomous Trade Flow</span>
+                    <span class="brand-title">TradingAgents</span>
+                    <span class="brand-subtitle">Autonomous Trading Firm</span>
                 </div>
             </a>
             <nav class="nav" aria-label="Main navigation">
                 <a href="/" class="nav-link">Research</a>
                 <a href="/firm" class="nav-link">Firm Dashboard</a>
-                <a href="/static/pipeline.html" class="nav-link active" aria-current="page">Pipeline</a>
+                <a href="/pipeline" class="nav-link active" aria-current="page">Pipeline</a>
+                <a href="/docs/MODELS.md" class="nav-link">Docs</a>
             </nav>
             <div class="header-actions">
                 <div class="status-indicator" id="systemStatus" role="status" aria-live="polite">
@@ -497,7 +502,7 @@
         </div>
     </header>
 
-    <main class="main" role="main">
+    <main id="main-content" class="main" role="main">
         <div class="page-header">
             <h1 class="page-title">Autonomous Trade Pipeline</h1>
             <p class="page-subtitle">Visualize and control the 7-stage workflow from discovery through planning. Each stage links to detailed settings, live outputs, and execution controls.</p>
@@ -519,15 +524,15 @@
                 name: 'Discovery',
                 icon: 'search',
                 desc: 'Technical screening (RSI, ADX, volume ratio) across watchlist or market universe to surface top candidates for analysis.',
-                route: '/pipeline/discovery.html',
+                route: '/pipeline/discovery',
                 status: 'idle',
                 metrics: [
-                    { label: 'Top N', value: 3 },
+                    { label: 'Top N', value: 5 },
                     { label: 'Universe', value: 'Watchlist' },
                     { label: 'Screener', value: 'Scoring' }
                 ],
                 settings: {
-                    top_n: 3, universe_mode: 'watchlist', market_screener_max: 200,
+                    top_n: 5, universe_mode: 'watchlist', market_screener_max: 200,
                     adx_min: 20, rsi_low: 30, rsi_high: 70, volume_ratio_min: 1.2
                 },
                 outputs: { last_run: null, candidates_found: 0, queue_length: 0 },
@@ -536,7 +541,7 @@
             {
                 id: 'analysis', name: 'Analysis', icon: 'brain',
                 desc: 'Multi-agent LLM debate (Fundamentals, Sentiment, Technicals, News) → Bull/Bear → Research Manager → Trader → Risk Team.',
-                route: '/pipeline/analysis.html', status: 'idle',
+                route: '/pipeline/analysis', status: 'idle',
                 metrics: [ { label: 'Agents', value: 4 }, { label: 'Debate Time', value: '~10 min' }, { label: 'Output', value: 'BUY/HOLD/SELL' } ],
                 settings: { analysts: ['market','bull','bear','research'], debate_rounds: 3, temperature: 0.3, max_tokens: 4000 },
                 outputs: { last_run: null, consensus: null, confidence: null, report_path: null },
@@ -545,7 +550,7 @@
             {
                 id: 'fusion', name: 'Fusion', icon: 'merge',
                 desc: 'Hybrid scoring combining quant gate (technical validation) + LLM gate (rating parsing) with configurable thresholds.',
-                route: '/pipeline/fusion.html', status: 'idle',
+                route: '/pipeline/fusion', status: 'idle',
                 metrics: [ { label: 'Entry Thresh', value: 0.5 }, { label: 'Quant Min', value: 60 }, { label: 'LLM Conf', value: 0.7 } ],
                 settings: { fusion_entry_threshold: 0.5, quant_min_score: 60, llm_high_confidence: 0.7, regime_filter: true },
                 outputs: { last_run: null, fused_score: null, fused_pass: false, quant_score: null, llm_rating: null },
@@ -554,7 +559,7 @@
             {
                 id: 'execution', name: 'Execution', icon: 'send',
                 desc: 'ATR-based position sizing, paper/live order routing via Alpaca, guardrails: paper days ≥60, ablation positive, kill-switch clear.',
-                route: '/pipeline/execution.html', status: 'blocked',
+                route: '/pipeline/execution', status: 'blocked',
                 metrics: [ { label: 'Paper Days', value: 0 }, { label: 'Mode', value: 'Paper' }, { label: 'Max Pos', value: 15 } ],
                 settings: {
                     trading_mode: 'paper', allow_live_auto_execute: false, min_paper_days: 60,
@@ -574,7 +579,7 @@
             {
                 id: 'monitoring', name: 'Monitoring', icon: 'activity',
                 desc: 'Position sync with Alpaca, real-time P&L tracking, sector limit enforcement, kill-switch monitoring (3% daily loss).',
-                route: '/pipeline/monitoring.html', status: 'idle',
+                route: '/pipeline/monitoring', status: 'idle',
                 metrics: [ { label: 'Sync Freq', value: '1 min' }, { label: 'Sectors', value: 'Max 3/sector' }, { label: 'Kill Switch', value: '3% DD' } ],
                 settings: { sync_frequency: 60, sector_limit: 3, daily_loss_limit_pct: 0.03, position_alert_threshold: 0.1 },
                 outputs: { positions_synced: 0, open_positions: 0, sector_exposure: {}, kill_switch_active: false },
@@ -583,7 +588,7 @@
             {
                 id: 'reflection', name: 'Reflection', icon: 'refresh-cw',
                 desc: 'End-of-day regime review, ablation tracking (quant vs LLM performance), lesson injection into memory for next cycle.',
-                route: '/pipeline/reflection.html', status: 'idle',
+                route: '/pipeline/reflection', status: 'idle',
                 metrics: [ { label: 'Regime', value: 'Bear' }, { label: 'Lessons', value: 13 }, { label: 'Ablation', value: 'Weekly' } ],
                 settings: { review_schedule: '16:00', ablation_window_days: 7, lesson_retention_days: 90 },
                 outputs: { last_review: null, regime: 'bear', lessons_injected: 0, ablation_summary: null },
@@ -592,7 +597,7 @@
             {
                 id: 'planning', name: 'Planning', icon: 'calendar',
                 desc: 'Scheduler jobs (pre-market 9AM, midday 12PM, close 4PM), notification routing (Discord/email), next cycle queue preparation.',
-                route: '/pipeline/planning.html', status: 'idle',
+                route: '/pipeline/planning', status: 'idle',
                 metrics: [ { label: 'Jobs', value: 3 }, { label: 'Scheduler', value: 'Disabled' }, { label: 'Next', value: 'Pre-market' } ],
                 settings: { scheduler_enabled: false, pre_market_time: '09:00', midday_time: '12:00', close_time: '16:00', notifications: { discord: true, email: false } },
                 outputs: { next_job: 'pre_market', jobs_registered: 3, queue_prepared: false },
@@ -620,6 +625,8 @@
             success: { label: 'Complete', class: 'success', badge: 'success' }
         };
 
+        let summaryPaperState = { days: 0, minDays: 60, allowed: false, mode: 'PAPER' };
+
         function renderSummary() {
             const container = document.getElementById('summaryBar');
             const running = modules.filter(m => m.status === 'running').length;
@@ -644,10 +651,10 @@
                     <span class="summary-value">${totalDecisions}</span>
                     <span class="summary-detail">Awaiting input</span>
                 </div>
-                <div class="summary-card">
+                <div class="summary-card ${summaryPaperState.allowed ? 'success' : ''}">
                     <span class="summary-label">Paper Days</span>
-                    <span class="summary-value" style="font-family: var(--font-mono);">0 / 60</span>
-                    <span class="summary-detail">Auto-execute locked</span>
+                    <span class="summary-value" style="font-family: var(--font-mono);">${summaryPaperState.days} / ${summaryPaperState.minDays}</span>
+                    <span class="summary-detail">${summaryPaperState.allowed ? summaryPaperState.mode + ' auto-exec ready' : 'Auto-execute locked'}</span>
                 </div>
             `;
         }
@@ -773,25 +780,129 @@
             }, 3500);
         }
 
+        function bindStageCards() {
+            document.querySelectorAll('.stage-card').forEach(card => {
+                card.setAttribute('role', 'button');
+                card.setAttribute('tabindex', '0');
+            });
+        }
+
         renderSummary();
         renderPipeline();
         renderAlerts();
         updateSystemStatus();
+        bindStageCards();
+
+        async function hydrateLivePipeline() {
+            try {
+                const [cfgRes, regRes, schRes, ksRes, dbRes] = await Promise.all([
+                    fetch('/api/firm/config'),
+                    fetch('/api/firm/regime'),
+                    fetch('/api/firm/scheduler'),
+                    fetch('/api/firm/killswitch'),
+                    fetch('/api/firm/db-stats')
+                ]);
+                const cfg = cfgRes.ok ? await cfgRes.json() : null;
+                const reg = regRes.ok ? await regRes.json() : null;
+                const sch = schRes.ok ? await schRes.json() : null;
+                const ks = ksRes.ok ? await ksRes.json() : null;
+                const db = dbRes.ok ? await dbRes.json() : null;
+
+                const byId = Object.fromEntries(modules.map(m => [m.id, m]));
+                if (cfg) {
+                    if (byId.discovery) {
+                        byId.discovery.metrics = [
+                            { label: 'Top N', value: cfg.premarket_screen_top_n ?? 5 },
+                            { label: 'Universe', value: cfg.universe_mode || 'watchlist' },
+                            { label: 'Screener', value: (cfg.screener && cfg.screener.mode) || 'scoring' }
+                        ];
+                    }
+                    if (byId.fusion) {
+                        byId.fusion.metrics = [
+                            { label: 'Entry Thresh', value: cfg.fusion_entry_threshold ?? 0.5 },
+                            { label: 'Quant Min', value: cfg.quant_min_score ?? 60 },
+                            { label: 'Max Pos', value: cfg.max_positions ?? 15 }
+                        ];
+                    }
+                    if (byId.execution) {
+                        const modeLabel = (cfg.trading_mode || 'paper').toUpperCase();
+                        const allowed = Boolean(cfg.can_execute && cfg.can_execute.allowed);
+                        const paperDays = cfg.paper_trading_days ?? 0;
+                        const minDays = cfg.min_paper_days ?? 60;
+                        summaryPaperState = { days: paperDays, minDays: minDays, allowed: allowed, mode: modeLabel };
+                        byId.execution.status = allowed ? 'idle' : 'blocked';
+                        byId.execution.metrics = [
+                            { label: 'Mode', value: modeLabel },
+                            { label: 'Paper Exec', value: allowed ? 'Allowed' : 'Locked' },
+                            { label: 'Max Pos', value: cfg.max_positions ?? 15 }
+                        ];
+                        const liveBlockers = [];
+                        if (paperDays < minDays) {
+                            liveBlockers.push({ text: 'Paper trading days <strong>' + paperDays + ' &lt; ' + minDays + '</strong> required for auto-execute', code: 'insufficient_paper_days' });
+                        }
+                        if (cfg.require_positive_ablation && !cfg.ablation_positive) {
+                            liveBlockers.push({ text: 'Positive ablation review <strong>required</strong> before execution', code: 'ablation_required' });
+                        }
+                        if (!allowed && cfg.can_execute && cfg.can_execute.reason && liveBlockers.length === 0) {
+                            const safeReason = String(cfg.can_execute.reason).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                            liveBlockers.push({ text: 'Execution gate: <strong>' + safeReason + '</strong>', code: 'execution_gate' });
+                        }
+                        if (cfg.trading_mode === 'live' && !cfg.allow_live_auto_execute) {
+                            liveBlockers.push({ text: 'Live auto-execute <strong>disabled</strong> (FIRM_ALLOW_LIVE_AUTO_EXECUTE=false)', code: 'live_mode_not_allowed' });
+                        }
+                        byId.execution.blockers = liveBlockers;
+                    }
+                }
+                if (reg && byId.reflection) {
+                    const tables = (db && db.tables) || {};
+                    byId.reflection.metrics = [
+                        { label: 'Regime', value: (reg.label || 'unknown').toUpperCase() },
+                        { label: 'Lessons', value: tables.lessons ?? 0 },
+                        { label: 'Ablation', value: tables.ablation_snapshots ?? 0 }
+                    ];
+                }
+                if (ks && byId.monitoring) {
+                    const tables = (db && db.tables) || {};
+                    const active = Boolean(ks.new_buy_blocked || ks.triggered || ks.blocked);
+                    byId.monitoring.status = active ? 'blocked' : 'idle';
+                    byId.monitoring.metrics = [
+                        { label: 'Positions', value: tables.positions ?? 0 },
+                        { label: 'Kill Switch', value: active ? 'ACTIVE' : 'Clear' },
+                        { label: 'Events', value: tables.kill_switch_events ?? 0 }
+                    ];
+                }
+                if (sch && byId.planning) {
+                    const running = Boolean(sch.running);
+                    byId.planning.status = running ? 'running' : 'idle';
+                    byId.planning.metrics = [
+                        { label: 'Jobs', value: 3 },
+                        { label: 'Scheduler', value: running ? 'Running' : (sch.enabled ? 'Stopped' : 'Disabled') },
+                        { label: 'Next', value: 'Pre-market' }
+                    ];
+                    byId.planning.blockers = running ? [] : [
+                        { text: 'Scheduler <strong>' + (sch.enabled ? 'stopped' : 'disabled') + '</strong> — no automated daily runs', code: 'scheduler_disabled' }
+                    ];
+                }
+
+                renderSummary();
+                renderPipeline();
+                renderAlerts();
+                updateSystemStatus();
+                bindStageCards();
+            } catch (_) {
+                // Keep static fallback snapshot if backend is offline
+            }
+        }
+        hydrateLivePipeline();
 
         // Keyboard navigation
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
                 const focused = document.activeElement;
-                if (focused.classList.contains('stage-card')) {
+                if (focused && focused.classList.contains('stage-card')) {
                     e.preventDefault(); focused.click();
                 }
             }
-        });
-
-        // ARIA for stage cards
-        document.querySelectorAll('.stage-card').forEach(card => {
-            card.setAttribute('role', 'button');
-            card.setAttribute('tabindex', '0');
         });
 
         // Expose for detail pages

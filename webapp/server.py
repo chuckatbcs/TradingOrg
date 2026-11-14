@@ -6,11 +6,16 @@ Run with:  uvicorn webapp.server:app --host 0.0.0.0 --port 8000
 try:
     from dotenv import find_dotenv, load_dotenv
 
-    load_dotenv(find_dotenv(usecwd=True))
-    load_dotenv(find_dotenv(".env.enterprise", usecwd=True), override=False)
+    load_dotenv(find_dotenv(usecwd=True), override=True)
+    load_dotenv(find_dotenv(".env.enterprise", usecwd=True), override=True)
 except ImportError:
     pass
 
+# STARTUP DEBUG
+print("SERVER.PY MODULE LOADED - STARTUP DEBUG")
+
+import html
+import json
 import logging
 import os
 import re
@@ -18,8 +23,8 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import Body, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -49,8 +54,31 @@ _STATIC = Path(__file__).parent / "static"
 _DOCS = Path(__file__).resolve().parent.parent / "docs"
 
 
+def _env_file_path() -> Path:
+    """Resolve the .env file to read/write settings.
+
+    ``TRADINGAGENTS_ENV_FILE`` overrides the location so tests and alternate
+    deployments can point at a scratch file instead of the real project .env.
+    """
+    override = os.environ.get("TRADINGAGENTS_ENV_FILE")
+    if override:
+        return Path(override)
+    from dotenv import find_dotenv
+
+    return Path(find_dotenv(usecwd=True) or (Path.cwd() / ".env"))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # DEBUG: Print env var at startup
+    import os
+    print(f"LIFESPAN STARTUP: GROQ_API_KEY = {repr(os.environ.get('GROQ_API_KEY', 'NOT SET'))}")
+    try:
+        from webapp.llm_throttle import install as install_llm_throttle
+
+        install_llm_throttle()
+    except Exception:
+        logger.exception("LLM throttle failed to install")
     try:
         from firm.ops.scheduler import start_scheduler
 
@@ -69,9 +97,24 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="TradingAgents Web", version="0.2.0", lifespan=lifespan)
 manager = RunManager(state_dir=_HOME / "webapp")
 
+
+@app.middleware("http")
+async def _security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
 from firm.ops.screen_queue import bind_run_manager  # noqa: E402
 
 bind_run_manager(manager)
+
+# DEBUG: Test endpoint to verify env vars
+@app.get("/debug/env")
+async def debug_env():
+    import os
+    return {"GROQ_API_KEY": os.environ.get("GROQ_API_KEY", "NOT SET")}
 
 _TICKER_RE = re.compile(r"^[A-Za-z0-9.\-^=]{1,15}$")
 
@@ -97,6 +140,8 @@ class AnalyzeRequest(BaseModel):
     max_context_tokens: int | None = Field(None, ge=4096, le=262144)
     openrouter_free_override: bool = False
     market_date_override: bool = False
+    skip_verify: bool = False
+    api_key: str | None = None
 
 
 class ResumeRunRequest(BaseModel):
@@ -122,6 +167,7 @@ class LlmVerifyRequest(BaseModel):
     deep_model: str | None = None
     quick_model: str | None = None
     model_preset: str | None = None
+    api_key: str | None = None
 
 
 class QueueScreenRequest(BaseModel):
@@ -141,11 +187,49 @@ class QueueScreenRequest(BaseModel):
     max_recur_limit: int | None = Field(None, ge=50, le=1000)
     max_context_tokens: int | None = Field(None, ge=4096, le=262144)
     openrouter_free_override: bool = False
+    skip_verify: bool = False
+    api_key: str | None = None
+
+
+class SaveApiKeyRequest(BaseModel):
+    provider: str
+    api_key: str
+
+
+class SaveProviderDefaultsRequest(BaseModel):
+    provider: str
+    deep_model: str | None = None
+    quick_model: str | None = None
+    backend_url: str | None = None
+    api_key: str | None = None
+    custom_provider_name: str | None = None
 
 
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+def robots_txt():
+    return "User-agent: *\nDisallow: /api/\nAllow: /\n"
+
+
+@app.get("/llms.txt", response_class=PlainTextResponse)
+def llms_txt():
+    return (
+        "# TradingAgents — Autonomous Trading Firm (CBV-FIRM)\n\n"
+        "> Multi-agent LLM equity/crypto analysis and paper-only autonomous trading firm console.\n\n"
+        "## Primary Surfaces\n"
+        "- [Research Console](/): Configure and run multi-agent ticker analyses with resumable checkpoints.\n"
+        "- [Firm Dashboard](/firm): Positions, universe screener, hybrid fusion, kill-switch, backtests, and regime review.\n"
+        "- [7-Stage Pipeline](/pipeline): Interactive stage controls synced to `/api/firm/settings`.\n\n"
+        "## Documentation\n"
+        "- [Model Routing & Presets](/docs/MODELS.md?raw=1)\n"
+        "- [Operations Runbook](/docs/OPERATIONS.md?raw=1)\n"
+        "- [Human Verification Guide](/docs/HUMAN_TEST_GUIDE.md?raw=1)\n"
+        "- [Deployment Guide](/docs/DEPLOYMENT.md?raw=1)\n"
+    )
 
 
 @app.get("/api/config")
@@ -424,6 +508,23 @@ def _verify_and_apply_models(
     req: LlmVerifyRequest | AnalyzeRequest | QueueScreenRequest,
     config: dict,
 ) -> tuple[dict[str, dict[str, str | None]], dict[str, dict], list[str]]:
+    api_key_val = getattr(req, "api_key", None)
+    if api_key_val and isinstance(api_key_val, str) and api_key_val.strip():
+        from tradingagents.llm_clients.api_key_env import get_api_key_env
+        prov = (getattr(req, "provider", None) or config.get("llm_provider") or "").lower()
+        env_var = get_api_key_env(prov) or f"{prov.upper()}_API_KEY"
+        os.environ[env_var] = api_key_val.strip()
+
+    if getattr(req, "skip_verify", False):
+        routes = _request_llm_routes(req, config)
+        q_model = routes["quick"].get("model") or getattr(req, "quick_model", None)
+        d_model = routes["deep"].get("model") or getattr(req, "deep_model", None)
+        model_resolution = {
+            "quick": {"requested": q_model, "resolved": q_model, "remapped": False, "reason": "user specified (direct execution)", "smoke_ok": True},
+            "deep": {"requested": d_model, "resolved": d_model, "remapped": False, "reason": "user specified (direct execution)", "smoke_ok": True},
+        }
+        return routes, model_resolution, ["verification skipped by user setting"]
+
     try:
         return _verify_and_apply_models_core(req, config)
     except LlmVerifyError as exc:
@@ -483,6 +584,215 @@ def _openrouter_free_guardrail(
     return None, False
 
 
+@app.get("/api/providers")
+def list_available_providers():
+    """List supported LLM providers, their default URLs, and suggested models."""
+    providers_info = [
+        {
+            "id": "groq",
+            "name": "Groq (Fast / On-Demand Free Tier)",
+            "default_url": "https://api.groq.com/openai/v1",
+            "api_key_env": "GROQ_API_KEY",
+            "key_configured": bool(os.environ.get("GROQ_API_KEY")),
+            "recommended_models": ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen/qwen3.8-27b", "mixtral-8x7b-32768", "gemma2-9b-it"],
+            "default_deep": "llama-3.3-70b-versatile",
+            "default_quick": "llama-3.1-8b-instant",
+        },
+        {
+            "id": "openrouter",
+            "name": "OpenRouter (Unified Cloud API)",
+            "default_url": "https://openrouter.ai/api/v1",
+            "api_key_env": "OPENROUTER_API_KEY",
+            "key_configured": bool(os.environ.get("OPENROUTER_API_KEY")),
+            "recommended_models": ["google/gemma-4-26b-a4b-it:free", "meta-llama/llama-3.3-70b-instruct:free", "qwen/qwen-2.5-72b-instruct", "anthropic/claude-3.5-sonnet", "openai/gpt-4o-mini"],
+            "default_deep": "google/gemma-4-26b-a4b-it:free",
+            "default_quick": "google/gemma-4-26b-a4b-it:free",
+        },
+        {
+            "id": "openai",
+            "name": "OpenAI (GPT-4o, o3, GPT-5)",
+            "default_url": "https://api.openai.com/v1",
+            "api_key_env": "OPENAI_API_KEY",
+            "key_configured": bool(os.environ.get("OPENAI_API_KEY")),
+            "recommended_models": ["gpt-4o-mini", "gpt-4o", "gpt-4.1", "o3-mini", "gpt-5.5"],
+            "default_deep": "gpt-4o-mini",
+            "default_quick": "gpt-4o-mini",
+        },
+        {
+            "id": "anthropic",
+            "name": "Anthropic (Claude 3.5 Sonnet / Haiku)",
+            "default_url": "",
+            "api_key_env": "ANTHROPIC_API_KEY",
+            "key_configured": bool(os.environ.get("ANTHROPIC_API_KEY")),
+            "recommended_models": ["claude-3-5-haiku-20241022", "claude-3-5-sonnet-20241022", "claude-sonnet-4-6", "claude-opus-4-8"],
+            "default_deep": "claude-3-5-sonnet-20241022",
+            "default_quick": "claude-3-5-haiku-20241022",
+        },
+        {
+            "id": "google",
+            "name": "Google Gemini (Gemini 2.5 Flash / Pro)",
+            "default_url": "",
+            "api_key_env": "GOOGLE_API_KEY",
+            "key_configured": bool(os.environ.get("GOOGLE_API_KEY")),
+            "recommended_models": ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-1.5-flash", "gemini-1.5-pro"],
+            "default_deep": "gemini-2.5-flash",
+            "default_quick": "gemini-2.5-flash",
+        },
+        {
+            "id": "deepseek",
+            "name": "DeepSeek (Chat / Reasoner)",
+            "default_url": "https://api.deepseek.com",
+            "api_key_env": "DEEPSEEK_API_KEY",
+            "key_configured": bool(os.environ.get("DEEPSEEK_API_KEY")),
+            "recommended_models": ["deepseek-chat", "deepseek-reasoner", "deepseek-v4-flash", "deepseek-v4-pro"],
+            "default_deep": "deepseek-chat",
+            "default_quick": "deepseek-chat",
+        },
+        {
+            "id": "xai",
+            "name": "xAI (Grok 2 / Grok 4)",
+            "default_url": "https://api.x.ai/v1",
+            "api_key_env": "XAI_API_KEY",
+            "key_configured": bool(os.environ.get("XAI_API_KEY")),
+            "recommended_models": ["grok-2", "grok-4.3", "grok-beta"],
+            "default_deep": "grok-2",
+            "default_quick": "grok-2",
+        },
+        {
+            "id": "ollama",
+            "name": "Ollama (Local / Self-hosted)",
+            "default_url": "http://localhost:11434/v1",
+            "api_key_env": None,
+            "key_configured": True,
+            "recommended_models": ["llama3.3", "qwen2.5:32b", "qwen3:latest", "mistral"],
+            "default_deep": "llama3.3",
+            "default_quick": "llama3.3",
+        },
+        {
+            "id": "openai_compatible",
+            "name": os.environ.get("TRADINGAGENTS_CUSTOM_PROVIDER_NAME")
+            or "Custom OpenAI-Compatible (LM Studio / vLLM / Relay)",
+            "default_url": os.environ.get("TRADINGAGENTS_LLM_BACKEND_URL")
+            or "http://localhost:1234/v1",
+            "api_key_env": "OPENAI_COMPATIBLE_API_KEY",
+            "key_configured": bool(os.environ.get("OPENAI_COMPATIBLE_API_KEY")),
+            "recommended_models": ["qwen/qwen3-4b-2507", "google/gemma-4-e4b", "local-model"],
+            "default_deep": "qwen/qwen3-4b-2507",
+            "default_quick": "qwen/qwen3-4b-2507",
+            "custom_provider_name": os.environ.get("TRADINGAGENTS_CUSTOM_PROVIDER_NAME") or "",
+        },
+    ]
+    return {"providers": providers_info}
+
+
+@app.get("/api/llm-throttle")
+def llm_throttle_status():
+    """Report the client-side LLM throttle state and limits."""
+    from webapp.llm_throttle import status
+
+    return status()
+
+
+@app.post("/api/llm-provider/save-key")
+def save_provider_key(req: SaveApiKeyRequest):
+    provider = req.provider.strip().lower()
+    from tradingagents.llm_clients.api_key_env import get_api_key_env
+    env_var = get_api_key_env(provider) or f"{provider.upper()}_API_KEY"
+
+    key = req.api_key.strip()
+    if not key:
+        raise HTTPException(400, "API key cannot be empty")
+
+    os.environ[env_var] = key
+
+    try:
+        from dotenv import set_key
+        env_path = _env_file_path()
+        Path(env_path).touch(exist_ok=True)
+        set_key(env_path, env_var, key)
+    except Exception as exc:
+        logger.warning("Could not persist key to .env: %s", exc)
+        return {"status": "active_in_memory", "env_var": env_var, "warning": str(exc)}
+
+    return {"status": "saved", "env_var": env_var}
+
+
+@app.post("/api/llm-provider/save-defaults")
+def save_provider_defaults(req: SaveProviderDefaultsRequest):
+    provider = req.provider.strip().lower()
+    from dotenv import set_key
+    env_path = _env_file_path()
+    Path(env_path).touch(exist_ok=True)
+
+    os.environ["TRADINGAGENTS_LLM_PROVIDER"] = provider
+    try:
+        set_key(env_path, "TRADINGAGENTS_LLM_PROVIDER", provider)
+        if req.deep_model:
+            m = req.deep_model.strip()
+            os.environ["TRADINGAGENTS_DEEP_THINK_LLM"] = m
+            set_key(env_path, "TRADINGAGENTS_DEEP_THINK_LLM", m)
+        if req.quick_model:
+            m = req.quick_model.strip()
+            os.environ["TRADINGAGENTS_QUICK_THINK_LLM"] = m
+            set_key(env_path, "TRADINGAGENTS_QUICK_THINK_LLM", m)
+        if req.backend_url is not None:
+            u = req.backend_url.strip()
+            os.environ["TRADINGAGENTS_LLM_BACKEND_URL"] = u
+            set_key(env_path, "TRADINGAGENTS_LLM_BACKEND_URL", u)
+        if req.api_key:
+            from tradingagents.llm_clients.api_key_env import get_api_key_env
+            env_var = get_api_key_env(provider) or f"{provider.upper()}_API_KEY"
+            k = req.api_key.strip()
+            os.environ[env_var] = k
+            set_key(env_path, env_var, k)
+        if req.custom_provider_name:
+            n = req.custom_provider_name.strip()
+            os.environ["TRADINGAGENTS_CUSTOM_PROVIDER_NAME"] = n
+            set_key(env_path, "TRADINGAGENTS_CUSTOM_PROVIDER_NAME", n)
+    except Exception as exc:
+        logger.warning("Could not persist defaults to .env: %s", exc)
+
+    # Apply to the live process too, so the new defaults are used immediately
+    # instead of only after a server restart.
+    _apply_defaults_to_runtime(
+        provider=provider,
+        deep_model=req.deep_model,
+        quick_model=req.quick_model,
+        backend_url=req.backend_url,
+        custom_provider_name=req.custom_provider_name,
+    )
+    return {
+        "status": "saved",
+        "provider": provider,
+        "deep_model": (req.deep_model or "").strip() or None,
+        "quick_model": (req.quick_model or "").strip() or None,
+        "backend_url": (req.backend_url or "").strip() or None,
+        "custom_provider_name": (req.custom_provider_name or "").strip() or None,
+    }
+
+
+def _apply_defaults_to_runtime(
+    *,
+    provider: str,
+    deep_model: str | None,
+    quick_model: str | None,
+    backend_url: str | None,
+    custom_provider_name: str | None,
+) -> None:
+    """Mirror saved defaults into DEFAULT_CONFIG for the current process."""
+    from tradingagents.default_config import DEFAULT_CONFIG
+
+    DEFAULT_CONFIG["llm_provider"] = provider
+    if deep_model:
+        DEFAULT_CONFIG["deep_think_llm"] = deep_model.strip()
+    if quick_model:
+        DEFAULT_CONFIG["quick_think_llm"] = quick_model.strip()
+    if backend_url is not None:
+        DEFAULT_CONFIG["backend_url"] = backend_url.strip() or None
+    if custom_provider_name:
+        os.environ["TRADINGAGENTS_CUSTOM_PROVIDER_NAME"] = custom_provider_name.strip()
+
+
 @app.post("/api/llm-verify")
 def llm_verify(req: LlmVerifyRequest):
     routes, launch_notes, launch_attempted = _prepare_verify_routes(req)
@@ -528,6 +838,12 @@ def start_analysis(req: AnalyzeRequest):
     if not req.analysts:
         raise HTTPException(400, "select at least one analyst")
 
+    from firm.config import check_llm_budget
+
+    budget = check_llm_budget()
+    if not budget.get("allowed", True):
+        raise HTTPException(429, f"LLM daily cost cap reached ({budget.get('reason')})")
+
     market_date_warning: str | None = None
     market_date_validation: dict | None = None
     if req.market_date_override:
@@ -560,12 +876,14 @@ def start_analysis(req: AnalyzeRequest):
 
         api_key = os.environ.get(get_api_key_env("openrouter") or "OPENROUTER_API_KEY")
         err = validate_openrouter_model_for_agents(route.get("model"), api_key=api_key)
-        if err:
+        if err and not getattr(req, "skip_verify", False):
             raise HTTPException(400, err)
+        elif err:
+            warnings.append(f"warning: {err}")
     warning, requires_override = _openrouter_free_guardrail(req.analysts, routes)
     if warning:
         warnings.append(warning)
-    if warning and requires_override and not req.openrouter_free_override:
+    if warning and requires_override and not req.openrouter_free_override and not getattr(req, "skip_verify", False):
         raise HTTPException(400, warning)
     if market_date_warning:
         warnings.insert(0, market_date_warning)
@@ -667,6 +985,11 @@ def firm_config():
 
     return {
         "trading_mode": FIRM_CONFIG.trading_mode,
+        "allow_live_auto_execute": FIRM_CONFIG.allow_live_auto_execute,
+        "min_paper_days": FIRM_CONFIG.min_paper_days,
+        "paper_trading_days": FIRM_CONFIG.paper_trading_days,
+        "require_positive_ablation": FIRM_CONFIG.require_positive_ablation,
+        "ablation_positive": FIRM_CONFIG.ablation_positive_flag,
         "can_execute": FIRM_CONFIG.can_auto_execute(),
         "max_positions": FIRM_CONFIG.max_positions,
         "quant_min_score": FIRM_CONFIG.quant_min_score,
@@ -821,6 +1144,12 @@ def firm_queue_screen(
     if invalid:
         raise HTTPException(400, f"unknown analysts: {invalid}")
 
+    from firm.config import check_llm_budget
+
+    budget = check_llm_budget()
+    if not budget.get("allowed", True):
+        raise HTTPException(429, f"LLM daily cost cap reached ({budget.get('reason')})")
+
     _validate_openai_compatible_backend_urls(_request_llm_routes(body, DEFAULT_CONFIG))
     try:
         routes, model_resolution, verify_notes = _verify_and_apply_models(body, DEFAULT_CONFIG)
@@ -965,28 +1294,20 @@ def firm_killswitch_events(limit: int = 50):
 def firm_llm_cost(day: str | None = None):
     from datetime import date
 
+    from firm.config import FIRM_CONFIG
     from firm.storage.db import FirmDB
 
     db = FirmDB()
-    db.create_llm_call_log_table()
-    with db._conn() as conn:
-        if day:
-            rows = conn.execute(
-                "SELECT * FROM llm_call_log WHERE date = ? ORDER BY id DESC", (day,)
-            ).fetchall()
-        else:
-            today_str = date.today().isoformat()
-            rows = conn.execute(
-                "SELECT * FROM llm_call_log WHERE date = ? ORDER BY id DESC", (today_str,)
-            ).fetchall()
-    calls = [dict(r) for r in rows]
-    today_total = sum(c.get("cost_usd", 0) for c in calls)
+    target_day = day or date.today().isoformat()
+    calls = db.list_llm_calls(day=target_day, limit=500)
+    today_total = sum(float(c.get("cost_usd", 0) or 0) for c in calls)
+    cap_daily = float(FIRM_CONFIG.llm_cost_cap_daily)
     return {
         "calls": calls[:50],
         "total_calls": len(calls),
         "total_cost_usd": round(today_total, 4),
-        "cap_daily": 10.0,
-        "under_cap": today_total < 10.0,
+        "cap_daily": cap_daily,
+        "under_cap": today_total < cap_daily,
     }
 
 
@@ -1000,8 +1321,8 @@ def firm_db_stats():
         stats = {}
         for t in tables:
             try:
-                cnt = conn.execute(f"SELECT COUNT(*) FROM {t}").scalar()
-                stats[t] = cnt
+                row = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()
+                stats[t] = int(row[0]) if row is not None else 0
             except Exception:
                 stats[t] = 0
     return {"tables": stats}
@@ -1057,21 +1378,175 @@ def firm_backtest(body: FirmBacktestRequest):
         raise HTTPException(500, f"backtest failed: {exc}") from exc
 
 
-# Static frontend (mounted last so /api keeps priority)
+@app.post("/api/firm/review")
+def firm_review():
+    from firm.learning.reviewer import run_regime_review
+
+    return run_regime_review(notify=False)
+
+
+_ROOT = Path(__file__).resolve().parent.parent
+_PIPELINE_STAGES = frozenset({
+    "discovery",
+    "analysis",
+    "fusion",
+    "execution",
+    "monitoring",
+    "reflection",
+    "planning",
+})
+_DOC_FILES: dict[str, tuple[Path, str]] = {
+    "MODELS.md": (_DOCS / "MODELS.md", "Model Routing & Provider Guide"),
+    "DOCKER.md": (_DOCS / "DOCKER.md", "Docker & Local Container Guide"),
+    "OPERATIONS.md": (_ROOT / "01_Docs" / "OPERATIONS.md", "Firm Operations Runbook"),
+    "PRODUCTION-READINESS.md": (_ROOT / "01_Docs" / "PRODUCTION-READINESS.md", "Production Readiness Report"),
+    "Production-Status.md": (_ROOT / "01_Docs" / "Production-Status.md", "Production Milestones & Status"),
+    "HUMAN_TEST_GUIDE.md": (_ROOT / "HUMAN_TEST_GUIDE.md", "Human Verification & Test Guide"),
+    "DEPLOYMENT.md": (_ROOT / "DEPLOYMENT.md", "Deployment Architecture"),
+    "ASSUMPTIONS.md": (_ROOT / "firm" / "backtest" / "ASSUMPTIONS.md", "Hybrid Backtest Assumptions"),
+}
+
+
+def _render_doc_html(doc_name: str, title: str, md_text: str) -> str:
+    escaped_md = html.escape(md_text)
+    md_json = json.dumps(md_text)
+    doc_tabs = "".join(
+        f'<a href="/docs/{name}" class="doc-pill{" active" if name == doc_name else ""}">{html.escape(label)}</a>'
+        for name, (p, label) in _DOC_FILES.items()
+        if p.is_file()
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en" style="background:#06090e">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{html.escape(title)} — TradingAgents</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+</head>
+<body>
+  <a href="#doc-content" class="skip-link">Skip to document</a>
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <a href="/" class="brand" aria-label="TradingAgents Home">
+        <span class="brand-mark logo">TA</span>
+        <div class="brand-text">
+          <span class="brand-title">TradingAgents</span>
+          <span class="brand-subtitle subtitle">Autonomous Trading Firm</span>
+        </div>
+      </a>
+      <nav class="nav top-nav" aria-label="Main navigation">
+        <a href="/" class="nav-link">Research</a>
+        <a href="/firm" class="nav-link">Firm Dashboard</a>
+        <a href="/pipeline" class="nav-link">Pipeline</a>
+        <a href="/docs/MODELS.md" class="nav-link active" aria-current="page">Docs</a>
+      </nav>
+      <div class="header-actions header-right">
+        <a href="/docs/{html.escape(doc_name)}?raw=1" class="badge" title="Download or view raw Markdown">Raw .md</a>
+        <span class="status-indicator"><span class="status-dot ok"></span><span>Docs</span></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="doc-shell">
+    <div class="doc-header-bar">
+      <div>
+        <h1 class="page-heading">{html.escape(title)}</h1>
+        <p class="page-sub">Reference documentation &middot; <code>{html.escape(doc_name)}</code></p>
+      </div>
+      <div class="doc-actions">
+        <a href="/" class="inline-btn">Open Research</a>
+        <a href="/pipeline" class="inline-btn primary">Open Pipeline</a>
+      </div>
+    </div>
+    <nav class="doc-pills" aria-label="Documentation pages">{doc_tabs}</nav>
+    <article id="doc-content" class="panel doc-article report"><pre>{escaped_md}</pre></article>
+  </div>
+
+  <script>
+    (function () {{
+      const raw = {md_json};
+      const el = document.getElementById("doc-content");
+      if (window.marked && el) {{
+        const parsed = new DOMParser().parseFromString(window.marked.parse(raw), "text/html");
+        parsed.querySelectorAll("script, style, iframe, object, embed, form").forEach((n) => n.remove());
+        parsed.querySelectorAll("*").forEach((n) => {{
+          for (const attr of Array.from(n.attributes)) {{
+            const k = attr.name.toLowerCase();
+            const v = attr.value.trim().toLowerCase();
+            if (k.startsWith("on") || k === "srcdoc" || ((k === "href" || k === "src") && v.startsWith("javascript:"))) {{
+              n.removeAttribute(attr.name);
+            }}
+          }}
+        }});
+        el.innerHTML = parsed.body.innerHTML;
+        el.querySelectorAll("a[href]").forEach((a) => {{
+          const h = a.getAttribute("href") || "";
+          const base = h.split("/").pop();
+          if (base && base.endsWith(".md") && !h.startsWith("http") && !h.startsWith("/docs/")) {{
+            a.setAttribute("href", "/docs/" + base);
+          }}
+        }});
+      }}
+    }})();
+  </script>
+</body>
+</html>"""
+
+
+# Static frontend & clean SPA/pipeline routes (mounted last so /api keeps priority)
+@app.get("/docs")
+def serve_docs_index(request: Request, raw: bool = False):
+    return serve_doc("MODELS.md", request=request, raw=raw)
+
+
 @app.get("/docs/{doc_name}")
-def serve_doc(doc_name: str):
-    """Serve markdown docs (e.g. MODELS.md) for in-app links."""
-    if doc_name != "MODELS.md":
+def serve_doc(doc_name: str, request: Request, raw: bool = False):
+    """Serve documentation as themed HTML in browsers, or raw markdown with ?raw=1."""
+    entry = _DOC_FILES.get(doc_name)
+    if entry is None:
         raise HTTPException(404, "document not found")
-    path = _DOCS / doc_name
+    path, title = entry
     if not path.is_file():
         raise HTTPException(404, "document not found")
-    return FileResponse(path, media_type="text/markdown; charset=utf-8")
+    accept = (request.headers.get("accept") or "").lower()
+    wants_raw = raw or ("text/markdown" in accept and "text/html" not in accept)
+    if wants_raw:
+        return FileResponse(path, media_type="text/markdown; charset=utf-8")
+    md_text = path.read_text(encoding="utf-8", errors="replace")
+    return HTMLResponse(_render_doc_html(doc_name, title, md_text))
 
 
 @app.get("/")
+@app.get("/research")
+@app.get("/firm")
+@app.get("/firm/")
 def index():
     return FileResponse(_STATIC / "index.html")
+
+
+@app.get("/pipeline")
+@app.get("/pipeline/")
+@app.get("/pipeline.html")
+def serve_pipeline_overview():
+    path = _STATIC / "pipeline.html"
+    if not path.is_file():
+        raise HTTPException(404, "pipeline overview not found")
+    return FileResponse(path)
+
+
+@app.get("/pipeline/{stage_name}")
+def serve_pipeline_stage(stage_name: str):
+    slug = stage_name[:-5] if stage_name.endswith(".html") else stage_name
+    if slug not in _PIPELINE_STAGES:
+        raise HTTPException(404, "pipeline stage not found")
+    path = _STATIC / "pipeline" / f"{slug}.html"
+    if not path.is_file():
+        raise HTTPException(404, "pipeline stage not found")
+    return FileResponse(path)
 
 
 app.mount("/static", StaticFiles(directory=_STATIC), name="static")

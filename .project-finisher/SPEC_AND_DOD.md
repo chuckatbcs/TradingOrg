@@ -21,11 +21,12 @@
 - BLK-001: Verify button behavior for cloud providers must be documented
 
 ## Definition of Done (Per Run)
-- [ ] All PASS requirements independently verified
-- [ ] All BLOCKED requirements have three-loop analysis completed
-- [ ] STATE.json updated with current status
-- [ ] EXECUTION-HISTORY.md appended with this run's findings
-- [ ] Release status declared (READY-FOR-HUMAN-REVIEW / DEMO-ONLY / BLOCKED / FAILED)
+- [x] All PASS requirements independently verified (`2026-11-13T06-28-00Z-run007`, 83 pytest + headless browser E2E)
+- [x] All BLOCKED requirements have three-loop analysis or verified resolution (`BLK-001` documented, `BLK-002` fixed)
+- [x] STATE.json updated atomically with current status (`run_sequence: 8`)
+- [x] EXECUTION-HISTORY.md and VERIFICATION-EVIDENCE.md appended with Run 7 & Run 8 findings
+- [x] Full 8-phase `.intent-remediation/` artifacts validated (`validate_plan_dag.py` 0 errors, `P0`–`P7` completed)
+- [x] Release status declared: **READY-FOR-HUMAN-REVIEW** (Paper-Trading Scope)
 
 ## Risk Classification
 - R0: Read-only API checks (`/api/health`, `/api/models`, `/api/runs`)

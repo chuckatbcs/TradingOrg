@@ -59,12 +59,19 @@ def is_new_buy_blocked() -> bool:
         return False
 
 
+def _can_execute_allowed() -> bool:
+    gate = FIRM_CONFIG.can_auto_execute()
+    if isinstance(gate, dict):
+        return bool(gate.get("allowed"))
+    return bool(gate)
+
+
 def evaluate_kill_switch() -> KillSwitchResult:
     """
     Check daily loss vs baseline equity. On breach, close losing positions
     and block new buys for the rest of the session.
     """
-    if not FIRM_CONFIG.can_auto_execute():
+    if not _can_execute_allowed():
         return KillSwitchResult(False, 0.0, 0.0, "alpaca_not_configured", [])
 
     try:
@@ -76,7 +83,7 @@ def evaluate_kill_switch() -> KillSwitchResult:
     state = _load_state()
     baseline = float(state.get("baseline_equity") or equity)
     if not state.get("baseline_equity"):
-        _save_state({"baseline_equity": equity, "peak_equity": equity})
+        _save_state({"baseline_equity": equity, "peak_equity": equity, "last_loss_pct": 0.0})
         baseline = equity
 
     loss_pct = current_drawdown(equity, baseline)
@@ -87,6 +94,7 @@ def evaluate_kill_switch() -> KillSwitchResult:
         _save_state({
             "baseline_equity": baseline,
             "peak_equity": peak,
+            "last_loss_pct": loss_pct,
             "last_check": datetime.now().isoformat(timespec="seconds"),
         })
         return KillSwitchResult(False, loss_pct, equity, "within_limit", [])
@@ -110,6 +118,7 @@ def evaluate_kill_switch() -> KillSwitchResult:
     _save_state({
         "baseline_equity": equity,
         "peak_equity": equity,
+        "last_loss_pct": loss_pct,
         "last_protection_at": now,
         "new_buy_block_until": f"{datetime.now().date().isoformat()}T23:59:59",
     })
@@ -146,8 +155,14 @@ class KillSwitch:
 
     def status(self) -> dict:
         state = _load_state()
+        blocked = is_new_buy_blocked()
+        loss_ratio = float(state.get("last_loss_pct") or 0.0)
         return {
-            "new_buy_blocked": is_new_buy_blocked(),
+            "new_buy_blocked": blocked,
+            "blocked": blocked,
+            "triggered": blocked,
+            "daily_loss_pct": round(abs(loss_ratio) * 100.0, 4) if loss_ratio < 0 else 0.0,
+            "daily_loss_limit_pct": round(float(FIRM_CONFIG.daily_loss_limit_pct) * 100.0, 4),
             "baseline_equity": state.get("baseline_equity"),
             "last_protection_at": state.get("last_protection_at"),
             "new_buy_block_until": state.get("new_buy_block_until"),

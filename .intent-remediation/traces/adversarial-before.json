@@ -1,0 +1,112 @@
+{
+  "health_headers": {
+    "status": 200,
+    "headers": {
+      "date": "Fri, 13 Nov 2026 07:50:21 GMT",
+      "server": "uvicorn",
+      "content-length": "15",
+      "content-type": "application/json",
+      "Connection": "close"
+    },
+    "body": "{\"status\":\"ok\"}"
+  },
+  "doc_traversal_1": {
+    "status": 404,
+    "headers": {
+      "date": "Fri, 13 Nov 2026 07:50:21 GMT",
+      "server": "uvicorn",
+      "content-length": "22",
+      "content-type": "application/json",
+      "Connection": "close"
+    },
+    "body": "{\"detail\":\"Not Found\"}"
+  },
+  "doc_traversal_2": {
+    "status": 404,
+    "headers": {
+      "date": "Fri, 13 Nov 2026 07:50:21 GMT",
+      "server": "uvicorn",
+      "content-length": "31",
+      "content-type": "application/json",
+      "Connection": "close"
+    },
+    "body": "{\"detail\":\"document not found\"}"
+  },
+  "pipeline_traversal": {
+    "status": 404,
+    "headers": {
+      "date": "Fri, 13 Nov 2026 07:50:21 GMT",
+      "server": "uvicorn",
+      "content-length": "22",
+      "content-type": "application/json",
+      "Connection": "close"
+    },
+    "body": "{\"detail\":\"Not Found\"}"
+  },
+  "xss_ticker_analyze": {
+    "status": 422,
+    "headers": {
+      "date": "Fri, 13 Nov 2026 07:50:21 GMT",
+      "server": "uvicorn",
+      "content-length": "165",
+      "content-type": "application/json",
+      "Connection": "close"
+    },
+    "body": "{\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"body\",\"ticker\"],\"msg\":\"String should have at most 15 characters\",\"input\":\"<script>x</script>\",\"ctx\":{\"max_length\":15}}]}"
+  },
+  "settings_live_mode_injection": {
+    "status": 400,
+    "headers": {
+      "date": "Fri, 13 Nov 2026 07:50:21 GMT",
+      "server": "uvicorn",
+      "content-length": "42",
+      "content-type": "application/json",
+      "Connection": "close"
+    },
+    "body": "{\"detail\":\"unknown setting: trading_mode\"}"
+  },
+  "settings_inverted_rsi": {
+    "status": 400,
+    "headers": {
+      "date": "Fri, 13 Nov 2026 07:50:21 GMT",
+      "server": "uvicorn",
+      "content-length": "65",
+      "content-type": "application/json",
+      "Connection": "close"
+    },
+    "body": "{\"detail\":\"screener_rsi_low must be less than screener_rsi_high\"}"
+  },
+  "killswitch_before": {
+    "status": 200,
+    "headers": {
+      "date": "Fri, 13 Nov 2026 07:50:21 GMT",
+      "server": "uvicorn",
+      "content-length": "101",
+      "content-type": "application/json",
+      "Connection": "close"
+    },
+    "body": "{\"new_buy_blocked\":false,\"baseline_equity\":null,\"last_protection_at\":null,\"new_buy_block_until\":null}"
+  },
+  "llm_cost_before": {
+    "status": 200,
+    "headers": {
+      "date": "Fri, 13 Nov 2026 07:50:21 GMT",
+      "server": "uvicorn",
+      "content-length": "81",
+      "content-type": "application/json",
+      "Connection": "close"
+    },
+    "body": "{\"calls\":[],\"total_calls\":0,\"total_cost_usd\":0,\"cap_daily\":10.0,\"under_cap\":true}"
+  },
+  "fnd001_repro_before": {
+    "can_auto_execute": {
+      "allowed": false,
+      "reason": "insufficient_paper_days: 0 < 60",
+      "required": [
+        "paper_days >= 60 (current: 0)"
+      ]
+    },
+    "evaluate_execution_allowed": true,
+    "reason": "allowed"
+  }
+}

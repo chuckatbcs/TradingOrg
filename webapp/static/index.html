@@ -1,28 +1,40 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="background:#06090e">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TradingAgents</title>
+<meta name="description" content="TradingAgents Autonomous Trading Firm — Multi-agent equity research, hybrid quant+LLM signal fusion, and fail-closed paper execution console.">
+<title>TradingAgents — Autonomous Trading Firm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/static/style.css">
 <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <span class="logo">TA</span>
-    <div>
-      <h1>TradingAgents</h1>
-      <span class="subtitle">Multi-Agent LLM Trading Framework</span>
-    </div>
-  </div>
-  <div class="header-right">
-    <nav class="top-nav" title="Research: run analyses. Firm: portfolio, screening, and execution.">
-      <button type="button" id="nav-research" class="nav-btn active" title="Run multi-agent ticker analyses">Research</button>
-      <button type="button" id="nav-firm" class="nav-btn" title="Portfolio, screener, fusion, and paper trading">Firm</button>
+<a href="#research-view" class="skip-link">Skip to main content</a>
+<header class="site-header" role="banner">
+  <div class="header-inner">
+    <a href="/" class="brand" aria-label="TradingAgents Home">
+      <span class="brand-mark logo">TA</span>
+      <div class="brand-text">
+        <span class="brand-title">TradingAgents</span>
+        <span class="brand-subtitle subtitle">Autonomous Trading Firm</span>
+      </div>
+    </a>
+    <nav class="nav top-nav" aria-label="Main navigation" title="Switch between Research, Firm Dashboard, Pipeline, and Documentation">
+      <a href="/" id="nav-research" class="nav-link nav-btn active" title="Run multi-agent ticker analyses">Research</a>
+      <a href="/firm" id="nav-firm" class="nav-link nav-btn" title="Portfolio, screener, fusion, and paper trading">Firm Dashboard</a>
+      <a href="/pipeline" id="nav-pipeline" class="nav-link" title="7-stage autonomous trade pipeline">Pipeline</a>
+      <a href="/docs/MODELS.md" id="nav-docs" class="nav-link" title="Model routing, operations, and readiness guides">Docs</a>
     </nav>
-    <span id="provider-badge" class="badge">loading&hellip;</span>
-    <span id="health-dot" class="dot" title="Green = backend reachable"></span>
+    <div class="header-actions header-right">
+      <span id="provider-badge" class="badge">loading&hellip;</span>
+      <span class="status-indicator" title="Backend &amp; LLM connectivity">
+        <span id="health-dot" class="dot status-dot" title="Green = backend reachable"></span>
+        <span id="health-label">Connecting</span>
+      </span>
+    </div>
   </div>
 </header>
 
@@ -33,7 +45,7 @@
       <summary>Quick guide</summary>
       <ul>
         <li>Pick a ticker, date, and analysts, then <b>Run Analysis</b>.</li>
-        <li><b>LM Studio</b> (local) or <b>OpenRouter</b> (cloud) must be configured; see <a href="/docs/MODELS.md" target="_blank">model guide</a>.</li>
+        <li><b>LM Studio</b> (local) or <b>OpenRouter</b> (cloud) must be configured; see <a href="/docs/MODELS.md">model guide</a>.</li>
         <li>Watch agent progress and reports on the right; runs take 5&ndash;15 min.</li>
         <li>Reopen past runs from <b>History</b> to view fusion and paper execute.</li>
       </ul>
@@ -62,28 +74,78 @@
         <p id="openrouter-free-warning" class="warning hidden"></p>
       </fieldset>
 
-      <details>
-        <summary title="LLM models and debate depth">Model settings</summary>
-        <p class="help-hint">Match your provider (LM Studio local or OpenRouter cloud). See <a href="/docs/MODELS.md" target="_blank">model guide</a>.</p>
-        <label title="Preset tuned for local 8GB VRAM (LM Studio)">Preset
+      <details id="model-settings-details" open>
+        <summary title="LLM Provider, Models, and Custom API Key">LLM Provider &amp; Model Settings</summary>
+        <p class="help-hint">Select a provider, enter an API key, and choose or type ANY model ID.</p>
+
+        <label title="Choose your LLM Provider">Provider
+          <select id="llm-provider">
+            <option value="groq">Groq (Fast / Free tier: Llama 3.3, Qwen 2.5)</option>
+            <option value="openrouter">OpenRouter (Unified API / Free models)</option>
+            <option value="openai">OpenAI (GPT-4o, GPT-4.1, o3, GPT-5)</option>
+            <option value="anthropic">Anthropic (Claude 3.5 Sonnet / Haiku)</option>
+            <option value="google">Google Gemini (Gemini 2.5 Flash / Pro)</option>
+            <option value="deepseek">DeepSeek (Chat, Reasoner, V4)</option>
+            <option value="xai">xAI (Grok 2 / Grok 4)</option>
+            <option value="ollama">Ollama (Local / Self-hosted)</option>
+            <option value="openai_compatible">Custom OpenAI-Compatible (LM Studio, vLLM, Relay)</option>
+          </select>
+        </label>
+
+        <label id="custom-provider-name-label" title="Custom name for your OpenAI-compatible provider" style="display:none;">
+          Custom Provider Name
+          <input type="text" id="custom-provider-name" placeholder="My Local LLM" autocomplete="off">
+        </label>
+        <p id="custom-provider-name-hint" class="help-hint" style="display:none;">Give your custom endpoint a display name.</p>
+
+        <label id="backend-url-label" title="Base URL for custom endpoint">Endpoint Base URL
+          <input type="url" id="backend-url" placeholder="https://api.groq.com/openai/v1">
+        </label>
+        <p id="backend-url-hint" class="help-hint">Endpoint URL; automatically filled per provider or enter your custom relay/proxy.</p>
+        <p id="backend-url-warning" class="warning hidden"></p>
+
+        <label title="API Key for selected provider (leave blank if set in .env)">API Key
+          <input type="password" id="provider-api-key" placeholder="Enter key (leave empty if in .env)" autocomplete="off">
+        </label>
+        <div class="api-key-actions" style="display:flex; gap:8px; margin: 4px 0 10px 0; align-items:center;">
+          <button type="button" id="save-api-key-btn" class="inline-btn" title="Persist this key to .env so you don't have to re-enter it">Save Key to .env</button>
+          <span id="api-key-status" class="help-hint"></span>
+        </div>
+
+        <label title="Preset tuned configurations">Preset (optional)
           <select id="model-preset"></select>
         </label>
         <p id="preset-hint" class="help-hint"></p>
-        <label title="Required for LM Studio, vLLM, llama.cpp, or another OpenAI-compatible local server">Local backend URL
-          <input type="url" id="backend-url" placeholder="http://host.docker.internal:1234/v1">
+
+        <label title="Primary model for complex reasoning and final decisions">Deep-think Model
+          <input type="text" id="deep-model" list="deep-model-list" placeholder="Pick or type ANY model ID (e.g. llama-3.3-70b-versatile)" autocomplete="off">
+          <datalist id="deep-model-list"></datalist>
         </label>
-        <p id="backend-url-hint" class="help-hint">LM Studio in Docker defaults to http://host.docker.internal:1234/v1. OpenRouter presets do not use this field.</p>
-        <p id="backend-url-warning" class="warning hidden"></p>
-        <label title="Primary model for complex reasoning and final decisions">Deep-think model
-          <select id="deep-model"></select>
-        </label>
-        <label title="Faster model for intermediate agent steps">Quick-think model
-          <select id="quick-model"></select>
-        </label>
-        <p class="help-hint" id="model-tools-hint">Agent runs require tool-capable models (function calling). On OpenRouter, pick a preset or a model from the filtered list.</p>
-        <p id="model-warning" class="error hidden"></p>
-        <button type="button" id="verify-models-btn" class="inline-btn">Verify models</button>
+        <p class="help-hint">Pick from suggestions or type any custom model identifier.</p>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+          <label style="margin-bottom:0;" title="Faster model for tool calls and preliminary reports">Quick-think Model</label>
+          <button type="button" id="sync-quick-btn" class="inline-btn" style="font-size:0.75rem; padding:2px 8px; margin:0;" title="Copy Deep Model into Quick Model">Same as Deep</button>
+        </div>
+        <input type="text" id="quick-model" list="quick-model-list" placeholder="Pick or type ANY model ID (e.g. llama-3.1-8b-instant)" autocomplete="off" style="margin-top:4px;">
+        <datalist id="quick-model-list"></datalist>
+        <p class="help-hint">Fast model for data gathering (can be same as deep).</p>
+
+        <div style="margin: 10px 0 6px 0;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; cursor:pointer;" title="Bypasses smoke ping test so new/custom models execute directly without blockage">
+            <input type="checkbox" id="skip-verify" checked>
+            <span>Direct execution (skip smoke verification test)</span>
+          </label>
+        </div>
+
+        <div style="display:flex; gap:8px; margin: 8px 0;">
+          <button type="button" id="verify-models-btn" class="inline-btn" title="Send a test ping tool-call to verify endpoint">Test Connection</button>
+          <button type="button" id="save-defaults-btn" class="inline-btn" title="Save this provider, models, and endpoint as project defaults">Save as Default</button>
+        </div>
         <p id="verify-status" class="help-hint" aria-live="polite"></p>
+        <p id="throttle-status" class="help-hint"></p>
+        <p id="model-warning" class="error hidden"></p>
+
         <label title="Bull vs bear research debate rounds (1–5)">Debate rounds
           <input type="number" id="debate-rounds" min="1" max="5" value="1">
         </label>
@@ -92,10 +154,10 @@
           <input type="number" id="risk-rounds" min="1" max="5" value="1">
         </label>
         <p class="help-hint">Risk-team debate rounds before the portfolio manager&rsquo;s final call.</p>
-        <label title="Match this to the model context length loaded in LM Studio">Context window tokens
+        <label title="Match this to the model context length">Context window tokens
           <input type="number" id="context-window" min="4096" max="262144" step="1024" value="8192">
         </label>
-        <p class="help-hint">LM Studio: set Developer &rarr; Context Length to the same value. 16K is preferred for full analyst runs; 8K should use budget mode.</p>
+        <p class="help-hint">8K default for budget/free models; 16K–32K for full multi-analyst runs.</p>
         <div id="models-note" class="note"></div>
       </details>
 
@@ -176,10 +238,16 @@
     </details>
 
     <div class="firm-header">
-      <h2>Firm Dashboard</h2>
-      <span id="firm-mode-badge" class="badge" title="Paper = simulated trades, no real broker">paper</span>
+      <div>
+        <h2>Firm Dashboard</h2>
+        <p class="help-hint">Operational view: positions, screening, auto-runs, fusion, and paper execution.</p>
+      </div>
+      <div class="firm-header-links">
+        <a href="/pipeline" class="inline-btn">7-Stage Pipeline &rarr;</a>
+        <a href="/docs/OPERATIONS.md" class="inline-btn">Operations Runbook</a>
+        <span id="firm-mode-badge" class="badge" title="Paper = simulated trades, no real broker">paper</span>
+      </div>
     </div>
-    <p class="help-hint">Operational view: positions, screening, auto-runs, fusion, and paper execution.</p>
 
     <div id="regime-banner" class="regime-banner note">Loading regime&hellip;</div>
     <p class="help-hint">Market regime (bull/bear/choppy) influences fusion gates and position sizing.</p>
@@ -297,6 +365,10 @@
     <div class="section-head">
       <h3>Lessons &amp; Insights</h3>
       <p class="help-hint">Regime reviews and improvement items from ablation.</p>
+    </div>
+    <div class="firm-btn-row">
+      <button type="button" id="firm-review-btn" class="inline-btn" title="Run end-of-day regime review and inject lessons into memory">Run Regime Review</button>
+      <span id="firm-review-status" class="note"></span>
     </div>
     <div id="firm-lessons" class="firm-table-wrap note">No lessons yet.</div>
 

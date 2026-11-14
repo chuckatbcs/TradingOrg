@@ -169,3 +169,43 @@ count = queue_improvements(items)   # Fixed
 - For production: Start scheduler, accumulate paper days, complete ablation review
 - For demo: Override `FIRM_MIN_PAPER_DAYS=0` and `FIRM_REQUIRE_POSITIVE_ABLATION=false`
 - For full autonomy: Wire run-completion callback to trigger fusion+execution automatically
+
+---
+
+## Run 7: 2026-11-13T06-28-00Z-run007
+**Mode**: REPAIR + RELEASE-REVIEW (Unified Webapp, Pipeline Live Wiring, Docs Viewer & DB Schema Fix)
+**Baseline HEAD commit**: `dfc18f0297b16536112abcadd0ad533393fd8b13`
+
+### Actions Taken
+1. Reconciled persistent `.project-finisher/` state against `firm-on-upstream` HEAD `dfc18f0297b16536112abcadd0ad533393fd8b13` and in-flight working tree.
+2. Completed unified navigation and clean FastAPI routes (`/`, `/firm`, `/pipeline`, `/pipeline/{stage}`, `/docs/{doc_name}` + `?raw=1`) in `webapp/server.py`, `webapp/static/index.html`, `webapp/static/app.js`, `webapp/static/style.css`, and `generate_pipeline.py`.
+3. Wired pipeline detail pages to live `GET/PATCH /api/firm/settings`, exposed non-secret guardrail fields in `/api/firm/config`, locked safety/env settings (`trading_mode`, `allow_live_auto_execute`, `min_paper_days`, `require_positive_ablation`, `scheduler_enabled`) as read-only, and added live stage actions (`screen`, `sync`, `review`, `scheduler_start`/`stop`) plus `#firm-review-btn` on Firm Dashboard.
+4. Discovered and fixed three real defects during fresh-DB pytest + headless browser scrutiny:
+   - `firm/storage/db.py`: added `ablation_snapshots` to `_SCHEMA` so fresh databases do not raise `sqlite3.OperationalError: no such table: ablation_snapshots` on `/api/firm/review` or `/api/firm/ablation`.
+   - `firm/learning/reviewer.py`: restored `inject_lessons_to_memory(lessons)` call in `run_regime_review()` before `count += queue_improvements(items)` and sorted imports (`ruff` clean).
+   - `webapp/static/style.css` + `generate_pipeline.py`: fixed UTF-8 file output on Windows, added `.env`-lock indicator badges on disabled pipeline inputs, and fixed horizontal overflow at 764px viewport (`scrollWidth 756 <= innerWidth 764` across all routes).
+
+### Tests Executed
+- `pytest tests/test_firm_*.py tests/test_webapp_routes.py tests/test_web_*.py -q` → **83 passed**
+- `node --check` across all 8 generated pipeline HTML `<script>` blocks + `webapp/static/app.js` → **9/9 PASS**
+- `ruff check` on touched Python files → **All checks passed**
+- Isolated headless browser E2E (`http://127.0.0.1:8050`) → Research, Firm (`Run Regime Review` live), Pipeline overview, Discovery settings `PATCH` roundtrip (`20 → 24 → reload → reset → 20`), Execution safety locks disabled, and Docs viewer (`MODELS.md`, `OPERATIONS.md`) **all PASS**
+
+---
+
+## Run 8: 2026-11-13T08-33-00Z-run008
+**Mode**: REPAIR + FULL-INTENT-REMEDIATION + RELEASE-REVIEW
+**Baseline HEAD commit**: `dfc18f0297b16536112abcadd0ad533393fd8b13`
+
+### Actions Taken
+1. Committed-governance preflight satisfied by writing user-approved root `AGENTS.md` (`C:/Users/cblac/TradingOrg/AGENTS.md`).
+2. Executed full 8-phase `project-intent-remediation` audit + `autonomous-project-finisher` Run 8 across `firm/`, `webapp/`, `scripts/`, `generate_pipeline.py`, and `tests/`:
+   - **Groq `429` Rate-Limit Resilience (`FND-003`, `FND-010`):** Fixed fractional `retry_after` ceiling (`8.88s → 9`), bounded sub-30s auto-wait + retry, inter-run queue cooldown, first-analyst (`reports == {}`) `paused` (`resume_available=True`), halted `agent_status` (`paused`/`failed` instead of `in_progress`), Groq-specific error text with `org_[redacted]`, Groq `tool_output_max_chars=950`, and `groq_free_budget` preset.
+   - **Fail-Closed Execution & Cost Gates (`FND-001`, `FND-002`, `FND-005`, `FND-006`):** Fixed `if not FIRM_CONFIG.can_auto_execute()` `dict`-truthiness bypass in `orders.py`/`killswitch.py`/`sync.py`, fixed `submit_paper_order()` HTTP POST `/v2/orders`, deduplicated `log_execution` in `firm/service.py`, matched `paper_mode=paper` in `paper_trading_days_count()`, implemented `FirmDB.list_llm_calls()` + `check_llm_budget()` enforcement (`429`), enriched `KillSwitch.status()`, fixed `scheduler.py` candidate dict join `TypeError`, and moved `signal.signal` inside `firm/service.py:serve()`.
+   - **Web Security, Portability & Visual Critic Loop (`FND-004`, `FND-007`, `FND-008`, `FND-009`):** Added `sanitizeHTML()` + `escapeHTML()` across `app.js` & `/docs/*`, HTTP security headers + `/robots.txt` + `/llms.txt`, `127.0.0.1` default bind + `FirmDB()` init in `start-firm.ps1`, repo-relative `Path(__file__).resolve().parent` in `generate_pipeline.py`, `color-scheme: dark` on inputs, full-width unclipped `Auto-Queue Runs` card on `/firm`, and isolated test `state_dir` DB writes in `RunManager._record_llm_usage()`.
+
+### Tests Executed
+- `pytest` across 18 firm/webapp/web/llm test modules → **117 passed**
+- `ruff check` across `firm/`, `webapp/`, `generate_pipeline.py`, and 18 test modules → **All checks passed!** (`0` errors)
+- `node --check` across `app.js` + 8 generated pipeline pages → **9/9 PASS**
+- Live Chromium Multi-Persona Visual QA + `vision_analyze` (`tradingorg-p4-after`) → **6/6 personas PASS** (`clipped: false` on `/firm`, `JPM` `paused` + `Resume` live)

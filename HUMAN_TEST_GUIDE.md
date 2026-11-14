@@ -20,15 +20,33 @@ This will:
 
 ---
 
-## Access the Dashboard
+## Access the Unified Web App
 
 | URL | Purpose |
 |-----|---------|
-| http://localhost:8000 | Web UI (Firm tab) |
-| http://localhost:8000/api/health | Health check |
-| http://localhost:8000/api/firm/config | Config view |
-| http://localhost:8000/api/firm/regime | Current regime |
-| http://localhost:8000/api/firm/scheduler | Scheduler status |
+| http://localhost:8050/ | Research UI (multi-agent ticker analysis) |
+| http://localhost:8050/firm | Firm Dashboard (positions, screener, backtest, regime review) |
+| http://localhost:8050/pipeline | 7-Stage Autonomous Trade Pipeline overview |
+| http://localhost:8050/pipeline/discovery | Stage detail + live `/api/firm/settings` persistence |
+| http://localhost:8050/docs/MODELS.md | Integrated Documentation Viewer (`?raw=1` for raw Markdown) |
+| http://localhost:8050/api/health | Health check (`{"status":"ok"}`) |
+
+*(Note: `start-firm.ps1` binds `8000` by default or next open port; active dev server runs on `http://localhost:8050` when `:8000` is occupied.)*
+
+---
+
+## Real-User Verification Checks ("Do X → Expect Y")
+
+1. **Unified Navigation (`/` → `/firm` → `/pipeline` → `/docs/MODELS.md`):**
+   - Open `http://localhost:8050/`, click **Firm Dashboard**, **Pipeline**, and **Docs** in the top header → expect zero white flash (`#06090e` shared dark theme), green **Online** status dot, and no horizontal scrollbar.
+2. **Pipeline Settings Roundtrip (`/pipeline/discovery`):**
+   - Open `http://localhost:8050/pipeline/discovery`, change **ADX Minimum** to `24`, click **Save Settings**, reload page → expect `24` persisted via `PATCH /api/firm/settings` (while `.env`-defined keys show `Locked by FIRM_... in .env`), then click **Reset to Defaults** → expect `20`.
+3. **Safety Gate Immutability (`/pipeline/execution`):**
+   - Open `http://localhost:8050/pipeline/execution` → expect `Trading Mode`, `Allow Live Auto-Execute`, `Min Paper Trading Days`, and `Require Positive Ablation` rendered disabled/env-locked so browser storage can never override live-trading guardrails.
+4. **End-of-Day Regime Review (`/firm` or `/pipeline/reflection`):**
+   - Click **Run Regime Review** → expect `POST /api/firm/review` to return current SPY regime (`BULL`/`CHOPPY`/`BEAR`) and persist new directive lesson(s) into `firm.db` (`Lessons & Insights` table updates immediately).
+5. **Groq / Cloud `429` Rate-Limit Resilience & Resume (`/`):**
+   - Under **Model settings → Preset**, select **Groq Free Budget - Market only (7K ITPM safe)** → expect `Market Analyst` only, debate/risk rounds = `1`, and compact tool-output budgeting. If a transient sub-minute `429` occurs, the worker automatically waits `ceil(retry_after) + 2s` and retries; if quota remains exhausted, the run enters **`paused`** (`Resume with selected models` enabled) with Groq-specific guidance rather than failing permanently.
 
 ---
 

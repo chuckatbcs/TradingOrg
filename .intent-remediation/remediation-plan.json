@@ -1,362 +1,266 @@
 {
-  "project": "TradingOrg Agent Trading Firm",
-  "generated_at": "2026-11-10T04:00:00Z",
+  "project": "TradingOrg",
+  "version": "2.0",
+  "branch": "firm-on-upstream",
+  "baseline_commit": "dfc18f0297b16536112abcadd0ad533393fd8b13",
   "packages": [
     {
-      "id": "PKG-SEC-001",
+      "id": "REM-W0-EXEC",
       "wave": 0,
       "priority": "P0",
       "specialty": "security",
-      "title": "Code-enforce live-auto-execute guardrail",
-      "finding_ids": ["P0-004"],
-      "files_owned": ["firm/config.py"],
-      "must_not_change": ["tradingagents/"],
+      "title": "Enforce fail-closed execution dict contract, fix submit_paper_order & deduplicate execution audit rows, enrich KillSwitch status, fix scheduler join, and isolate signal handlers",
+      "finding_ids": ["FND-001", "FND-002", "FND-006"],
+      "files_owned": [
+        "firm/execution/orders.py",
+        "firm/execution/alpaca.py",
+        "firm/ops/killswitch.py",
+        "firm/ops/scheduler.py",
+        "firm/portfolio/sync.py",
+        "firm/service.py",
+        "tests/test_killswitch.py",
+        "tests/test_firm_exec_guards.py"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
       "implementation_steps": [
-        "Add FIRM_MIN_PAPER_DAYS=60 and FIRM_REQUIRE_POSITIVE_ABLATION env defaults to FirmConfig",
-        "Add function paper_trading_days_count() reading firm.db executions table with status=filled and mode=paper",
-        "Add function ablation_positive() reading firm.db lessons/reviewer ablation flag",
-        "In FirmConfig.can_auto_execute() (or execute_fused_run), refuse live mode unless allow_live_auto_execute=true AND paper days >= 60 AND ablation positive",
-        "Raise clear error if guard blocks live attempt"
+        "Fix firm/execution/orders.py evaluate_execution() to extract allowed bool from FIRM_CONFIG.can_auto_execute() (supporting dict {'allowed': bool, 'reason': str} or bool mocks) and return ExecutionDecision(False, reason) when disallowed.",
+        "Fix firm/execution/alpaca.py _submit_to_url() to call _request('POST', f'{base_url.rstrip(\"/\")}/v2/orders', json=payload).",
+        "In firm/service.py execute_fused_run(), call log_execution(exec_record) only when result.get('status') == 'blocked' so placed/rejected orders logged by execute_market_order() are not duplicated and retain message='paper_mode=paper'; move SIGINT/SIGTERM registration inside serve() and add __main__ entrypoint.",
+        "Update firm/ops/killswitch.py and firm/portfolio/sync.py to check alpaca.validate_credentials() and can_auto_execute()['allowed'] properly; persist last_loss_pct in kill_state.json and enrich KillSwitch.status() with triggered, blocked, daily_loss_pct, and daily_loss_limit_pct.",
+        "Fix firm/ops/scheduler.py job_premarket_scan() to format candidate ticker strings [c['ticker'] if isinstance(c, dict) else str(c) for c in tickers].",
+        "Add unit tests in tests/test_firm_exec_guards.py and tests/test_killswitch.py."
       ],
       "acceptance_criteria": [
-        "can_auto_execute() returns False when allow_live_auto_execute=false (default)",
-        "can_auto_execute() returns False when paper days < 60 even if flag flipped",
-        "can_auto_execute() returns False when ablation not positive",
-        "No .env secrets printed or logged"
+        "evaluate_execution('AAPL', 'sell') returns allowed=False when FirmConfig.can_auto_execute()['allowed'] is False.",
+        "submit_paper_order() POSTs to https://paper-api.alpaca.markets/v2/orders with json payload.",
+        "KillSwitch.status() returns triggered, blocked, daily_loss_pct, and daily_loss_limit_pct.",
+        "job_premarket_scan() handles list[dict] candidates without TypeError."
       ],
       "verification_commands": [
-        "python -c \"from firm.config import FIRM_CONFIG; print(FIRM_CONFIG.can_auto_execute())\"  # expect False with default .env",
-        "python -c \"from firm.storage.db import FirmDB; db=FirmDB(); print(len(db.list_executions()))\"  # expect 0 -> guard blocks live"
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_firm_exec_guards.py C:/Users/cblac/TradingOrg/tests/test_killswitch.py -q"
       ],
-      "rollback_plan": "git revert the single config.py change; .env unchanged",
-      "effort": "M",
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- firm/execution/orders.py firm/execution/alpaca.py firm/ops/killswitch.py firm/ops/scheduler.py firm/portfolio/sync.py firm/service.py tests/test_killswitch.py && rm -f tests/test_firm_exec_guards.py",
+      "effort": "S",
       "depends_on": [],
-      "recommended_tier": "Tier 1"
+      "recommended_tier": "Tier 1: Frontier Architect & Security Critic"
     },
     {
-      "id": "PKG-TEST-001",
-      "wave": 0,
-      "priority": "P0",
-      "specialty": "tests",
-      "title": "Fix broken test suite imports (45 collection errors)",
-      "finding_ids": ["P0-001"],
-      "files_owned": ["tests/"],
-      "must_not_change": ["tradingagents/", "firm/"],
-      "implementation_steps": [
-        "Survey each failing test's imports vs upstream v0.7.1 vendor paths (vendors.alpha_vantage, vendors.yahoo, etc.)",
-        "Rewrite imports to match upstream v0.7.1 module layout",
-        "pip install test extras: fastapi, httpx",
-        "Run pytest --collect-only to confirm 0 collection errors",
-        "Run full suite; mark network-dependent tests with pytest.mark.network"
-      ],
-      "acceptance_criteria": [
-        "pytest tests/ --collect-only returns 0 errors",
-        "990 tests collected, 0 collection errors",
-        "Offline tests pass without network/API keys"
-      ],
-      "verification_commands": [
-        ".venv/Scripts/python.exe -m pytest tests/ --collect-only -q --tb=no -p no:cacheprovider",
-        ".venv/Scripts/python.exe -m pytest tests/ -q --tb=short -p no:cacheprovider -m \"not network\""
-      ],
-      "rollback_plan": "git checkout tests/ to restore pre-fix state",
-      "effort": "M",
-      "depends_on": [],
-      "recommended_tier": "Tier 2"
-    },
-    {
-      "id": "PKG-EXEC-001",
+      "id": "REM-W0-RUNS",
       "wave": 0,
       "priority": "P0",
       "specialty": "backend",
-      "title": "Validate Alpaca paper credentials + guard execution path",
-      "finding_ids": ["P0-002"],
-      "files_owned": ["firm/execution/alpaca.py", "firm/service.py"],
-      "must_not_change": [".env (secrets)", "tradingagents/"],
+      "title": "Groq/Cloud 429 fractional retry-after backoff, queue pacing, first-analyst pause/resume, halted agent status, Groq ITPM tool budget, and llm_call_log recording",
+      "finding_ids": ["FND-003", "FND-005", "FND-010"],
+      "files_owned": [
+        "webapp/runs.py",
+        "tests/test_web_run_resume.py"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
       "implementation_steps": [
-        "Add validate_credentials() -> bool that calls Alpaca GET /v2/account and returns ok/false",
-        "Call validate_credentials() at start of execute_fused_run(); block with clear reason if fails",
-        "Log masked result (key prefix only, never full secret)",
-        "Do NOT place any order in this package — credential check only"
+        "Upgrade _retry_after_seconds() in webapp/runs.py to parse fractional seconds (8.879999999s -> 9) and milliseconds (ms) via math.ceil.",
+        "Make _format_run_error() provider-aware (groq ITPM vs openrouter vs generic) and redact raw org_[a-z0-9]+ organization IDs.",
+        "Add halted_status ('paused'|'failed') to _derive_agent_status() so stopped runs never display a stale in_progress badge; normalize persisted runs in _load_index() so prior 429 failed runs (including JPM/DIS/PG/ABT) become resumable paused runs with accurate agent_status and provider-accurate error text.",
+        "In RunManager._execute(), when auto_retry_rate_limit is enabled (set on start_run/resume_run) and _is_rate_limit_error(exc) has retry_after <= 30s, sleep (retry_after + 2s) up to 2 attempts and retry from completed partial reports; record rate-limit cooldown timestamp so the next queued run paces itself; mark any remaining rate-limit error status='paused' (resume_available=True) even when reports == {}.",
+        "When quick provider is 'groq', default tool_output_max_chars=950, fundamentals_max_tool_calls=3, and analyst_tool_call_limits={'market':4,'social':3,'news':4,'fundamentals':3} in _run_analysis() unless explicitly overridden.",
+        "Add _record_llm_usage() in RunManager to log estimated token & cost rows to FirmDB.save_llm_call() on run completion or pause.",
+        "Add comprehensive unit tests in tests/test_web_run_resume.py."
       ],
       "acceptance_criteria": [
-        "validate_credentials() returns True with valid paper keys",
-        "validate_credentials() returns False with invalid keys (no exception leak)",
-        "execute_fused_run() blocks with reason 'alpaca_credentials_invalid' when validation fails",
-        "No secret values printed"
+        "_retry_after_seconds() returns 9 for 'Please try again in 8.879999999s'.",
+        "test_rate_limit_failure_with_reports_marks_run_paused continues to pass in <1s.",
+        "First-analyst 429 (reports == {}) marks run paused with resume_available=True and agent_status[0].status == 'paused'.",
+        "Transient sub-30s 429 auto-waits and succeeds on retry; Groq 429 error text cites Groq ITPM limits without mentioning OpenRouter credits."
       ],
       "verification_commands": [
-        ".venv/Scripts/python.exe -c \"from firm.execution import alpaca; print(alpaca.validate_credentials())\"  # expect True with saved keys",
-        ".venv/Scripts/python.exe -c \"from firm.service import execute_fused_run; r=execute_fused_run({'fused_signal': {'ticker': 'AAPL', 'fused_pass': False}}); print(r['status'], r['reason'])\"  # expect blocked fused_signal_failed, NO order placed"
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_web_run_resume.py -q"
       ],
-      "rollback_plan": "git revert alpaca.py + service.py changes",
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- webapp/runs.py tests/test_web_run_resume.py",
       "effort": "M",
       "depends_on": [],
-      "recommended_tier": "Tier 1"
+      "recommended_tier": "Tier 1: Frontier Architect & Security Critic"
     },
     {
-      "id": "PKG-SVC-001",
+      "id": "REM-W0-WEBSEC",
       "wave": 0,
       "priority": "P0",
-      "specialty": "infra_cost",
-      "title": "Register scheduler as persistent documented service",
-      "finding_ids": ["P0-003"],
-      "files_owned": ["firm/ops/scheduler.py"],
-      "must_not_change": ["tradingagents/", ".env (secrets)"],
+      "specialty": "frontend",
+      "title": "Sanitize DOM innerHTML/Markdown sinks, parallelize Firm Dashboard loaders, and harden start-firm.ps1 fresh-DB init & loopback bind",
+      "finding_ids": ["FND-004", "FND-010"],
+      "files_owned": [
+        "webapp/static/app.js",
+        "scripts/start-firm.ps1"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
       "implementation_steps": [
-        "Review scheduler.py job definitions (job_premarket_scan, job_midday_check, job_close_review)",
-        "Add service entry point: python -m firm.ops.scheduler (daemon loop, SIGINT/SIGTERM graceful shutdown)",
-        "Add Windows service registration guidance in runbook.md (NSSM or scheduled task)",
-        "Keep scheduler_enabled default false until user explicitly enables",
-        "Document lifecycle: start/stop/health-check per machine-service policy"
+        "Add sanitizeHTML() in webapp/static/app.js using DOMParser to strip <script>, <style>, <iframe>, <object>, <embed>, inline on* attributes, and javascript:/data:text/html URLs while preserving Markdown tables, headings, lists, and code blocks; wrap marked.parse() output in sanitizeHTML().",
+        "Apply escapeHTML() across all dynamic fields in loadLessons, loadAblation, loadExecutions, loadKillswitchEvents, loadDbStats, renderSignalsTable, renderPositionsTable, renderScreenTable, formatScreenIssues, and renderBacktestResults, and support paused/failed agent badge classes.",
+        "Refactor refreshFirmDashboard() to execute sub-loaders concurrently via Promise.allSettled().",
+        "Update scripts/start-firm.ps1 to call FirmDB() before seeding demo rows and default -BindHost to 127.0.0.1."
       ],
       "acceptance_criteria": [
-        "scheduler daemon starts and registers 3 jobs",
-        "SIGINT/SIGTERM shutdowns cleanly with no orphaned processes",
-        "runbook.md documents service install/start/stop",
-        "scheduler_enabled=false default preserved"
+        "node --check webapp/static/app.js exits 0.",
+        "All untrusted strings in Firm tables/lists are HTML-escaped and Markdown reports strip script/onerror payloads.",
+        "Firm Dashboard sub-panels load concurrently in <1s without waterfall blocking.",
+        "scripts/start-firm.ps1 -TestOnly exits 0."
       ],
       "verification_commands": [
-        ".venv/Scripts/python.exe -c \"from firm.ops import scheduler; print('jobs:', len(scheduler.JOBS))\"  # expect 3",
-        ".venv/Scripts/python.exe -c \"from firm.ops import scheduler; s=scheduler.start_scheduler(); print('started:', s is not None); scheduler.stop_scheduler(); print('stopped')\"  # expect started: None (scheduler_enabled=False), stopped"
+        "node --check C:/Users/cblac/TradingOrg/webapp/static/app.js"
       ],
-      "rollback_plan": "git revert scheduler.py + config.py; remove service registration",
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- webapp/static/app.js scripts/start-firm.ps1",
       "effort": "M",
       "depends_on": [],
-      "recommended_tier": "Tier 2"
+      "recommended_tier": "Tier 2: Full-Stack & Product Builder"
     },
     {
-      "id": "PKG-DISC-001",
+      "id": "REM-W1-COST",
       "wave": 1,
       "priority": "P1",
       "specialty": "backend",
-      "title": "Build automated ticker discovery screener → top-5 queue",
-      "finding_ids": ["P1-006"],
-      "files_owned": ["firm/universe/screener.py", "firm/universe/watchlist.py"],
-      "must_not_change": ["tradingagents/", "firm/execution/alpaca.py (auth layer)"],
+      "title": "Implement FirmDB.list_llm_calls & daily LLM budget gate (PKG-COST-001), fix paper_trading_days_count, and add security headers + /robots.txt + /llms.txt",
+      "finding_ids": ["FND-002", "FND-004", "FND-005", "FND-009"],
+      "files_owned": [
+        "firm/config.py",
+        "firm/storage/db.py",
+        "firm/ops/screen_queue.py",
+        "webapp/server.py",
+        "tests/test_firm_config.py",
+        "tests/test_webapp_routes.py"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
       "implementation_steps": [
-        "Implement market_screener() using Alpaca: actives, movers, price >= min_price, volume ratio",
-        "Apply filters: screener_adx_min, screener_rsi_low/high, screener_volume_ratio_min via yfinance",
-        "Score and rank tickers; return top-N (premarket_screen_top_n=5)",
-        "Fallback to watchlist if screener returns empty",
-        "Persist queue to firm.db (or in-memory run context)"
+        "Update paper_trading_days_count() in firm/config.py to count filled paper executions where row.get('mode') == 'paper' or 'paper_mode=paper' in str(row.get('message') or '').",
+        "Implement FirmDB.list_llm_calls(day=None, limit=500) in firm/storage/db.py so check_llm_budget() enforces daily spend against FIRM_CONFIG.llm_cost_cap_daily.",
+        "Enforce check_llm_budget() in /api/analyze, /api/firm/queue-screen, and queue_screener_finalists (returning HTTP 429 when daily cap is reached), and return FIRM_CONFIG.llm_cost_cap_daily in /api/firm/llm-cost.",
+        "Add HTTP security headers middleware, client-side Markdown sanitizer in _render_doc_html(), and /robots.txt + /llms.txt endpoints in webapp/server.py.",
+        "Add tests in tests/test_firm_config.py and tests/test_webapp_routes.py."
       ],
       "acceptance_criteria": [
-        "market_screener() returns <= 5 tickers",
-        "Each ticker passes price>=5 and volume filters",
-        "Fallback watchlist used when screener empty",
-        "Deterministic given same market data"
+        "check_llm_budget() returns allowed=False when today's llm_call_log spend >= llm_cost_cap_daily.",
+        "/api/analyze returns HTTP 429 when daily LLM budget is exceeded.",
+        "paper_trading_days_count() increments when execute_market_order logs a filled paper trade.",
+        "HTTP responses carry X-Content-Type-Options: nosniff and /robots.txt + /llms.txt return 200."
       ],
       "verification_commands": [
-        ".venv/Scripts/python.exe -c \"from firm.universe.screener import market_screener; print(market_screener())\"  # expect list <=5",
-        ".venv/Scripts/python.exe -m pytest tests/test_firm_watchlist.py -q  # after P0-001 fix"
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_firm_config.py C:/Users/cblac/TradingOrg/tests/test_webapp_routes.py C:/Users/cblac/TradingOrg/tests/test_analyze_model_verify.py -q"
       ],
-      "rollback_plan": "git revert new screener files; watchlist-only behavior restored",
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- firm/config.py firm/storage/db.py firm/ops/screen_queue.py webapp/server.py tests/test_firm_config.py tests/test_webapp_routes.py",
       "effort": "M",
-      "depends_on": ["PKG-EXEC-001"],
-      "recommended_tier": "Tier 2"
+      "depends_on": ["REM-W0-EXEC", "REM-W0-RUNS"],
+      "recommended_tier": "Tier 1: Frontier Architect & Security Critic"
     },
     {
-      "id": "PKG-TEST-002",
+      "id": "REM-W1-PIPELINE",
       "wave": 1,
       "priority": "P1",
-      "specialty": "tests",
-      "title": "Integration test: propagate -> fuse_signal -> DB row (mocked Alpaca)",
-      "finding_ids": ["P1-004"],
-      "files_owned": ["tests/test_firm_integration.py"],
-      "must_not_change": ["firm/", "tradingagents/"],
+      "specialty": "frontend",
+      "title": "Make generate_pipeline.py repo-relative, align Monitoring kill-switch binding, add skip-links, and regenerate 8 pipeline pages",
+      "finding_ids": ["FND-006", "FND-007", "FND-008"],
+      "files_owned": [
+        "generate_pipeline.py",
+        "webapp/static/pipeline.html",
+        "webapp/static/pipeline/discovery.html",
+        "webapp/static/pipeline/analysis.html",
+        "webapp/static/pipeline/fusion.html",
+        "webapp/static/pipeline/execution.html",
+        "webapp/static/pipeline/monitoring.html",
+        "webapp/static/pipeline/reflection.html",
+        "webapp/static/pipeline/planning.html"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
       "implementation_steps": [
-        "Write tests/test_firm_integration.py",
-        "Synthetic run dict with 'Buy' decision text",
-        "Call fuse_signal(run), assert DB row count increases by 1",
-        "Mock Alpaca order path so no real order is placed",
-        "Assert fused_pass=False when regime=bear (current market)"
+        "Replace hardcoded C:/Users/cblac/TradingOrg paths in generate_pipeline.py with Path(__file__).resolve().parent and remove unused MODULE-ARCHITECTURE.md read.",
+        "Update Monitoring kill-switch check to Boolean(ks.new_buy_blocked || ks.triggered || ks.blocked) and HTML-escape dynamic blocker strings.",
+        "Add .skip-link to main_html and detail_template, regenerate all 8 pipeline HTML files, and verify embedded scripts."
       ],
       "acceptance_criteria": [
-        "test passes and creates exactly one fused_signals row",
-        "regime=bear -> fused_pass=False",
-        "No network/LLM calls made"
+        "generate_pipeline.py contains zero hardcoded C:/Users paths and runs from any working directory.",
+        "Monitoring stage reflects ks.new_buy_blocked accurately.",
+        "All 8 generated pipeline pages pass test_webapp_routes.py and JS syntax check."
       ],
       "verification_commands": [
-        ".venv/Scripts/python.exe -m pytest tests/test_firm_integration.py -q --tb=short -p no:cacheprovider"
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe C:/Users/cblac/TradingOrg/generate_pipeline.py && C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_webapp_routes.py -q"
       ],
-      "rollback_plan": "delete tests/test_firm_integration.py",
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- generate_pipeline.py webapp/static/pipeline.html webapp/static/pipeline/",
       "effort": "S",
-      "depends_on": ["PKG-TEST-001"],
-      "recommended_tier": "Tier 2"
+      "depends_on": ["REM-W0-EXEC"],
+      "recommended_tier": "Tier 2: Full-Stack & Product Builder"
     },
     {
-      "id": "PKG-KS-001",
-      "wave": 1,
-      "priority": "P1",
-      "specialty": "security",
-      "title": "Unit-test kill-switch trigger paths",
-      "finding_ids": ["P1-003"],
-      "files_owned": ["tests/test_killswitch.py"],
-      "must_not_change": ["firm/ops/killswitch.py"],
-      "implementation_steps": [
-        "Write tests/test_killswitch.py",
-        "Test new_buy_blocked() returns blocked when daily loss > 3%",
-        "Test check_daily_loss(auto_trigger=True) triggers at threshold",
-        "Test market-hours gate in orders.evaluate_execution()"
-      ],
-      "acceptance_criteria": [
-        "kill-switch blocks new buy when daily loss limit exceeded",
-        "no false block when within limits",
-        "market-hours gate rejects pre/after-hours"
-      ],
-      "verification_commands": [
-        ".venv/Scripts/python.exe -m pytest tests/test_killswitch.py -q --tb=short -p no:cacheprovider"
-      ],
-      "rollback_plan": "delete tests/test_killswitch.py",
-      "effort": "S",
-      "depends_on": ["PKG-TEST-001"],
-      "recommended_tier": "Tier 2"
-    },
-    {
-      "id": "PKG-REFLECT-001",
-      "wave": 1,
-      "priority": "P1",
-      "specialty": "backend",
-      "title": "Wire end-of-day regime review into scheduler jobs",
-      "finding_ids": ["P1-005"],
-      "files_owned": ["firm/ops/scheduler.py", "firm/learning/reviewer.py"],
-      "must_not_change": ["firm/config.py (defaults)"],
-      "implementation_steps": [
-        "Call reviewer.run_regime_review() in close_review job",
-        "Assert lessons injected count > 0 or lessons list non-empty",
-        "Notify via Discord (existing notifications.py)",
-        "Record close_review run in firm.db"
-      ],
-      "acceptance_criteria": [
-        "close_review job invokes run_regime_review()",
-        "lessons table gains rows after close review",
-        "Discord alert sent with regime summary"
-      ],
-      "verification_commands": [
-        ".venv/Scripts/python.exe -c \"from firm.learning.reviewer import run_regime_review; r=run_regime_review(notify=False); print(r['lessons_injected'])\"  # expect >=0, no crash",
-        ".venv/Scripts/python.exe -c \"from firm.storage.db import FirmDB; print(len(FirmDB().list_lessons()))\"  # expect count after review"
-      ],
-      "rollback_plan": "git revert scheduler.py + reviewer.py call",
-      "effort": "S",
-      "depends_on": ["PKG-SVC-001"],
-      "recommended_tier": "Tier 2"
-    },
-    {
-      "id": "PKG-COST-001",
-      "wave": 1,
-      "priority": "P1",
-      "specialty": "infra_cost",
-      "title": "Add LLM call counter + daily cost cap circuit breaker",
-      "finding_ids": ["P1-002"],
-      "files_owned": ["firm/config.py", "firm/storage/db.py"],
-      "must_not_change": ["tradingagents/"],
-      "implementation_steps": [
-        "Add LLM_CALLS_TODAY and LLM_COST_CAP_DAILY to FirmConfig (default cap $5/day)",
-        "Add table llm_call_log to firm.db (timestamp, model, calls, cost_estimate)",
-        "Add check_llm_budget() -> (ok, reason) called before each TradingAgents run",
-        "Block run with clear reason when cap exceeded"
-      ],
-      "acceptance_criteria": [
-        "check_llm_budget() returns ok under cap",
-        "check_llm_budget() returns blocked when cap exceeded",
-        "llm_call_log table exists and is writable"
-      ],
-      "verification_commands": [
-        ".venv/Scripts/python.exe -c \"from firm.config import FIRM_CONFIG; print(hasattr(FIRM_CONFIG,'llm_cost_cap_daily'))\"  # expect True",
-        ".venv/Scripts/python.exe -c \"from firm.storage.db import FirmDB; db=FirmDB(); print('llm_call_log' in [r[1] for r in db._conn().execute(\"SELECT name FROM sqlite_master WHERE type='table'\")])\"  # expect True"
-      ],
-      "rollback_plan": "git revert config.py + db.py",
-      "effort": "S",
-      "depends_on": [],
-      "recommended_tier": "Tier 2"
-    },
-    {
-      "id": "PKG-PLAN-001",
+      "id": "REM-W2-UX",
       "wave": 2,
       "priority": "P2",
-      "specialty": "architecture",
-      "title": "Build weekly ablation vs SPY tracker + model tier switcher",
-      "finding_ids": ["P1-001"],
-      "files_owned": ["firm/backtest/ablation_tracker.py", "firm/config.py"],
-      "must_not_change": ["tradingagents/"],
+      "specialty": "ux_a11y",
+      "title": "Add Groq ITPM-safe model preset, dark date-picker scheme, structured error alert banner, skip-link, and responsive table polish",
+      "finding_ids": ["FND-008", "FND-009", "FND-010"],
+      "files_owned": [
+        "webapp/model_presets.py",
+        "webapp/static/index.html",
+        "webapp/static/style.css"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
       "implementation_steps": [
-        "Implement ablation_tracker.py: record weekly firm signals vs SPY buy-and-hold return",
-        "Wire existing hybrid_backtest.py into the daily cycle: backtest → validate → smoke test run unattended each trading day after close",
-        "Store ablation result in firm.db (positive/negative flag)",
-        "Add model_tier_switcher(): recommend quick/deep tier based on ablation + call budget",
-        "Expose via CLI command: firm ablation-report"
+        "Add groq_free_budget preset (llm_provider='groq', Market analyst only, max_debate_rounds=1, max_risk_rounds=1, max_recur_limit=220, max_context_tokens=8192) to webapp/model_presets.py.",
+        "Add <meta name='description'> and <a class='skip-link' href='#research-view'>Skip to main content</a> to webapp/static/index.html.",
+        "Update webapp/static/style.css with color-scheme: dark on inputs/selects, structured #run-error alert styling, paused/failed agent chip styles, .skip-link + :focus-visible outlines, and compact .firm-table spacing."
       ],
       "acceptance_criteria": [
-        "ablation report generates weekly comparison vs SPY",
-        "positive_ablation flag readable by can_auto_execute guard",
-        "tier switcher outputs quick/deep recommendation",
-        "hybrid_backtest.py runs unattended in daily cycle (backtest → validate → smoke)"
+        "/api/config lists groq_free_budget in model_presets.",
+        "index.html includes meta description and .skip-link.",
+        "#trade-date has computed colorScheme 'dark' and #run-error renders as a bordered alert box."
       ],
       "verification_commands": [
-        ".venv/Scripts/python.exe -m firm.backtest.ablation_tracker --weekly  # expect SPY comparison output",
-        ".venv/Scripts/python.exe -c \"from firm.config import FIRM_CONFIG; print(FIRM_CONFIG.ablation_positive())\"  # expect bool"
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_webapp_routes.py -q"
       ],
-      "rollback_plan": "git revert new files",
-      "effort": "M",
-      "depends_on": ["PKG-TEST-001", "PKG-SVC-001"],
-      "recommended_tier": "Tier 1"
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- webapp/model_presets.py webapp/static/index.html webapp/static/style.css",
+      "effort": "S",
+      "depends_on": ["REM-W0-WEBSEC", "REM-W1-COST"],
+      "recommended_tier": "Tier 2: Full-Stack & Product Builder"
     },
     {
-      "id": "PKG-IMPL-001",
+      "id": "REM-W2-HYGIENE",
       "wave": 2,
-      "priority": "P2",
-      "specialty": "architecture",
-      "title": "App self-improvement task queue (implementation loop)",
-      "finding_ids": ["P1-001"],
-      "files_owned": ["firm/ops/improvement_queue.py"],
-      "must_not_change": ["tradingagents/", "firm/config.py"],
+      "priority": "P1",
+      "specialty": "infra_cost",
+      "title": "Zero ruff lint errors on firm/webapp/tests, timezone-aware UTC logging, CI extras, and updated HUMAN_TEST_GUIDE.md",
+      "finding_ids": ["FND-007"],
+      "files_owned": [
+        "firm/logging_setup.py",
+        "firm/backtest/__init__.py",
+        "firm/backtest/ablation_tracker.py",
+        "firm/learning/improvement_queue.py",
+        "webapp/llm_launch.py",
+        "webapp/llm_route_prep.py",
+        "webapp/llm_verify.py",
+        "webapp/model_resolution.py",
+        "tests/test_firm_integration.py",
+        "tests/test_firm_market_screener.py",
+        "tests/test_firm_screener.py",
+        "tests/test_llm_endpoint.py",
+        "tests/test_llm_launch.py",
+        "tests/test_model_resolution.py",
+        "pyproject.toml",
+        ".github/workflows/ci.yml",
+        "HUMAN_TEST_GUIDE.md"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
       "implementation_steps": [
-        "Implement improvement_queue.py: persistent task list (firm.db table or JSON)",
-        "Tasks: fix failing test, add smoke test, tune quant threshold, add screener filter",
-        "CLI command: firm improvement-list / firm improvement-due",
-        "Review and execute one improvement per weekly cycle"
+        "Replace datetime.utcnow() with datetime.now(timezone.utc) in firm/logging_setup.py.",
+        "Clean all ruff lint issues across firm/, webapp/, generate_pipeline.py, and owned test files.",
+        "Update [tool.ruff] extend-exclude in pyproject.toml to ignore legacy root scratch scripts (.dump*.py, dump_errs.py, generate_pipeline_v2.py, generate_pipeline_v3.py, .intent-remediation, .project-finisher) without deleting files.",
+        "Update .github/workflows/ci.yml install step to .[dev,web,firm].",
+        "Update HUMAN_TEST_GUIDE.md with Groq 429 retry/resume & LLM cost cap verification steps."
       ],
       "acceptance_criteria": [
-        "queue persists across runs",
-        "CLI lists pending/due improvements",
-        "completing a task removes it from queue"
+        "ruff check firm webapp generate_pipeline.py exits 0.",
+        "All firm, webapp, and web pytest suites pass."
       ],
       "verification_commands": [
-        ".venv/Scripts/python.exe -m firm.ops.improvement_queue list  # expect table of tasks",
-        ".venv/Scripts/python.exe -m firm.ops.improvement_queue due  # expect due tasks"
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m ruff check C:/Users/cblac/TradingOrg/firm C:/Users/cblac/TradingOrg/webapp C:/Users/cblac/TradingOrg/generate_pipeline.py && C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_firm_*.py C:/Users/cblac/TradingOrg/tests/test_killswitch.py C:/Users/cblac/TradingOrg/tests/test_webapp_routes.py C:/Users/cblac/TradingOrg/tests/test_web_*.py -q"
       ],
-      "rollback_plan": "git revert new file",
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- firm/logging_setup.py firm/backtest/ firm/learning/improvement_queue.py webapp/llm_launch.py webapp/llm_route_prep.py webapp/llm_verify.py webapp/model_resolution.py pyproject.toml .github/workflows/ci.yml HUMAN_TEST_GUIDE.md",
       "effort": "S",
-      "depends_on": ["PKG-SVC-001"],
-      "recommended_tier": "Tier 3"
-    },
-    {
-      "id": "PKG-ABLATION-001",
-      "wave": 3,
-      "priority": "P3",
-      "specialty": "docs",
-      "title": "Ablation tracking documentation + decision log",
-      "finding_ids": ["P3-001"],
-      "files_owned": ["docs/ABLATION.md", "docs/DECISIONS.md"],
-      "must_not_change": [],
-      "implementation_steps": [
-        "Write docs/ABLATION.md: weekly SPY comparison method, how to read results",
-        "Write docs/DECISIONS.md: model tier changes, guardrail flips, with dates and rationale",
-        "Link from runbook.md"
-      ],
-      "acceptance_criteria": [
-        "ABLATION.md explains weekly comparison vs SPY",
-        "DECISIONS.md has template for guardrail/tier decisions",
-        "Both linked from runbook.md"
-      ],
-      "verification_commands": [
-        "test -f docs/ABLATION.md && test -f docs/DECISIONS.md",
-        "grep -q ABLATION runbook.md && grep -q DECISIONS runbook.md"
-      ],
-      "rollback_plan": "delete new docs",
-      "effort": "S",
-      "depends_on": ["PKG-PLAN-001"],
-      "recommended_tier": "Tier 4"
+      "depends_on": ["REM-W1-COST", "REM-W1-PIPELINE"],
+      "recommended_tier": "Tier 4: Fast Recon & Content Worker"
     }
   ]
 }

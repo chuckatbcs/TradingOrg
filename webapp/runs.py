@@ -8,8 +8,10 @@ agent-by-agent status without changing the core framework.
 
 import json
 import logging
+import math
 import re
 import threading
+import time
 import traceback
 import uuid
 from copy import deepcopy
@@ -17,17 +19,16 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from webapp.llm_endpoint import probe_llm_endpoint
-from webapp.llm_launch import ensure_local_llm
-from webapp.llm_verify import smoke_tool_call
-from webapp.model_resolution import resolve_model
-
 from tradingagents.agents.utils.structured_reports import (
     build_bull_bear_comparison,
     structure_reports,
 )
 from tradingagents.agents.utils.tool_efficiency import RunMetricsCollector
 from tradingagents.graph.analyst_execution import ANALYST_NODE_SPECS
+from webapp.llm_endpoint import probe_llm_endpoint
+from webapp.llm_launch import ensure_local_llm
+from webapp.llm_verify import smoke_tool_call
+from webapp.model_resolution import resolve_model
 
 logger = logging.getLogger(__name__)
 
@@ -126,9 +127,7 @@ def is_model_route_error(exc: BaseException) -> bool:
         return True
     if "endpoint" in text and ("not found" in text or "does not exist" in text):
         return True
-    if "model" in text and "404" in text:
-        return True
-    return False
+    return bool("model" in text and "404" in text)
 
 
 def role_for_agent(agent: str | None) -> str | None:
@@ -228,6 +227,36 @@ def compute_web_recur_limit(
     return min(max(limit, 200), cap)
 
 
+def _active_providers_for_error(
+    current_agent: str | None,
+    llm_routes: dict[str, dict[str, Any]] | None,
+) -> set[str]:
+    routes = llm_routes or {}
+    failed_role = _route_for_agent(current_agent)
+    candidate_routes = [failed_role] if failed_role else ["quick", "deep"]
+    providers = {
+        (routes.get(role) or {}).get("provider", "").lower()
+        for role in candidate_routes
+        if routes.get(role)
+    }
+    if not providers:
+        providers = {
+            (route or {}).get("provider", "").lower()
+            for route in routes.values()
+            if isinstance(route, dict)
+        }
+    return {p for p in providers if p}
+
+
+def _sanitize_error_detail(msg: str) -> str:
+    cleaned = re.sub(r"\borg_[a-zA-Z0-9]+\b", "org_[redacted]", msg)
+    return re.sub(
+        r"(\d+\.\d{2})\d+(s\b)",
+        lambda m: f"{float(m.group(1)):.1f}{m.group(2)}",
+        cleaned,
+    )
+
+
 def _format_run_error(
     exc: Exception,
     current_agent: str | None = None,
@@ -235,7 +264,7 @@ def _format_run_error(
 ) -> str:
     """Turn raw exceptions into actionable UI messages."""
     name = type(exc).__name__
-    msg = str(exc)
+    msg = _sanitize_error_detail(str(exc))
     low = msg.lower()
     if name == "GraphRecursionError":
         agent_text = f" Current agent: {current_agent}." if current_agent else ""
@@ -268,11 +297,25 @@ def _format_run_error(
         or "too many requests" in low
         or "quota" in low
     ):
+        providers = _active_providers_for_error(current_agent, llm_routes)
+        if "groq" in providers or "console.groq.com" in low or "groq" in low:
+            return (
+                f"{name}: Groq rate limit reached ({msg}). "
+                "Groq free/on_demand tiers enforce tight per-minute input token caps (e.g. 7,000 ITPM on Qwen 27B). "
+                "Use the 'Groq Free Budget - Market only' preset (debate/risk rounds = 1), wait ~10-15s and click Resume, "
+                "or switch to OpenRouter / local LM Studio for multi-analyst queues."
+            )
+        if "openrouter" in providers or not providers:
+            return (
+                f"{name}: LLM provider rate limit or quota exceeded ({msg}). "
+                "For OpenRouter free models, start with Market analyst only, keep "
+                "debate/risk rounds at 1, queue fewer tickers, or add OpenRouter credits "
+                "for a higher daily quota. Use local LM Studio for bulk or all-analyst runs."
+            )
         return (
             f"{name}: LLM provider rate limit or quota exceeded ({msg}). "
-            "For OpenRouter free models, start with Market analyst only, keep "
-            "debate/risk rounds at 1, queue fewer tickers, or add OpenRouter credits "
-            "for a higher daily quota. Use local LM Studio for bulk or all-analyst runs."
+            "Wait for the provider's rate-limit window to reset and click Resume, "
+            "reduce selected analysts/debate rounds, or switch model routes."
         )
     if "timeout" in low or "timed out" in low:
         return (
@@ -339,20 +382,28 @@ def _retry_after_seconds(exc: Exception) -> int | None:
             value = None
         if value:
             try:
-                return max(int(float(value)), 0)
+                return max(math.ceil(float(value)), 0)
             except ValueError:
                 pass
 
     text = str(exc)
+    ms_match = re.search(
+        r"(?:retry[- ]?after|try again in|wait)\D{0,12}(\d+(?:\.\d+)?)\s*ms\b",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if ms_match:
+        return max(math.ceil(float(ms_match.group(1)) / 1000.0), 1)
+
     patterns = (
-        r"retry[- ]?after\D{0,12}(\d+)",
-        r"try again in\D{0,12}(\d+)",
-        r"wait\D{0,12}(\d+)\s*(?:s|sec|second)",
+        r"retry[- ]?after\D{0,12}(\d+(?:\.\d+)?)",
+        r"try again in\D{0,12}(\d+(?:\.\d+)?)",
+        r"wait\D{0,12}(\d+(?:\.\d+)?)\s*(?:s|sec|second)",
     )
     for pattern in patterns:
         match = re.search(pattern, text, flags=re.IGNORECASE)
         if match:
-            return max(int(match.group(1)), 0)
+            return max(math.ceil(float(match.group(1))), 0)
     return None
 
 
@@ -494,10 +545,18 @@ def _extract_reports(state: dict) -> dict:
     return reports
 
 
-def _derive_agent_status(reports: dict, selected_analysts: list[str], finished: bool) -> list[dict]:
+def _derive_agent_status(
+    reports: dict,
+    selected_analysts: list[str],
+    finished: bool,
+    *,
+    halted_status: str | None = None,
+) -> list[dict]:
     """Compute per-agent status from which report sections exist so far."""
     steps = []
     for key in selected_analysts:
+        if key not in ANALYST_AGENTS:
+            continue
         label = ANALYST_AGENTS[key]
         report_key = {
             "market": "market_report",
@@ -519,12 +578,16 @@ def _derive_agent_status(reports: dict, selected_analysts: list[str], finished: 
         if done:
             status = "completed"
         elif not in_progress_assigned and not finished:
-            status = "in_progress"
+            status = halted_status or "in_progress"
             in_progress_assigned = True
         else:
             status = "pending"
         result.append({"agent": label, "status": status})
     return result
+
+
+AUTO_RETRY_MAX_WAIT_SECONDS = 30
+MAX_AUTO_RATE_LIMIT_RETRIES = 2
 
 
 def _in_progress_agent(agent_status: list[dict]) -> str | None:
@@ -542,6 +605,8 @@ class RunManager:
         self._lock = threading.Lock()
         # Local LLM servers handle one heavy workload at a time; serialize runs.
         self._exec_lock = threading.Lock()
+        self._rate_limit_cooldown_until: float = 0.0
+        self._sleep = time.sleep
         self._state_dir = state_dir
         self._index_path = state_dir / "runs.json"
         self._load_index()
@@ -551,12 +616,57 @@ class RunManager:
     def _load_index(self):
         try:
             if self._index_path.exists():
+                dirty = False
                 for rec in json.loads(self._index_path.read_text(encoding="utf-8")):
                     # Anything persisted mid-run in a previous process is dead.
                     if rec.get("status") in ("queued", "running"):
                         rec["status"] = "failed"
                         rec["error"] = "interrupted (server restarted)"
+                        dirty = True
+                    err_text = str(rec.get("error") or "")
+                    if rec.get("status") == "failed" and err_text and _is_rate_limit_error(RuntimeError(err_text)):
+                        rec["status"] = "paused"
+                        rec["paused_at"] = rec.get("finished_at")
+                        rec["resume_available"] = True
+                        retry_after = rec.get("retry_after_seconds")
+                        if retry_after is None:
+                            retry_after = _retry_after_seconds(RuntimeError(err_text))
+                            rec["retry_after_seconds"] = retry_after
+                        rec["resume_reason"] = (
+                            "Paused after a provider rate limit. Wait ~10-15s or switch presets/models, then click Resume."
+                        )
+                        dirty = True
+                    if err_text and (
+                        "org_" in err_text
+                        or (
+                            "For OpenRouter free models" in err_text
+                            and ("groq" in err_text.lower() or "groq" in str(rec.get("llm_routes") or "").lower())
+                        )
+                    ):
+                        raw_match = re.search(
+                            r"\((Error code: 429.*)\)\.\s*(?:For OpenRouter|Groq free|Wait for)",
+                            err_text,
+                        )
+                        synthetic = RuntimeError(raw_match.group(1) if raw_match else err_text)
+                        rec["error"] = _format_run_error(
+                            synthetic,
+                            llm_routes=rec.get("llm_routes"),
+                        )
+                        dirty = True
+                    if rec.get("status") in ("paused", "failed"):
+                        analysts = list(rec.get("analysts") or ["market"])
+                        reports = dict(rec.get("reports") or {})
+                        if any(s.get("status") == "in_progress" for s in (rec.get("agent_status") or [])):
+                            rec["agent_status"] = _derive_agent_status(
+                                reports,
+                                analysts,
+                                False,
+                                halted_status=rec["status"],
+                            )
+                            dirty = True
                     self._runs[rec["id"]] = rec
+                if dirty:
+                    self._save_index()
         except Exception:
             logger.exception("could not load runs index")
 
@@ -649,7 +759,9 @@ class RunManager:
         }
         with self._lock:
             self._runs[run_id] = record
-        thread = threading.Thread(target=self._execute, args=(run_id, params), daemon=True)
+        exec_params = dict(params)
+        exec_params.setdefault("auto_retry_rate_limit", True)
+        thread = threading.Thread(target=self._execute, args=(run_id, exec_params), daemon=True)
         thread.start()
         return dict(record)
 
@@ -683,6 +795,7 @@ class RunManager:
         params["resumed_from"] = run_id
         params["recovery_roles_tried"] = list(parent.get("recovery_roles_tried") or [])
         params["recovery_bad_models"] = list(parent.get("recovery_bad_models") or [])
+        params.setdefault("auto_retry_rate_limit", True)
 
         child_id = uuid.uuid4().hex[:12]
         attempts = list(parent.get("resume_attempts") or [])
@@ -836,74 +949,150 @@ class RunManager:
 
     def _execute(self, run_id: str, params: dict):
         with self._exec_lock:
-            self._update(run_id, status="running")
-            try:
-                self._run_analysis(run_id, params)
-            except Exception as exc:
-                logger.exception("run %s failed", run_id)
-                current_agent = self._current_agent(run_id)
-                with self._lock:
-                    run = self._runs.get(run_id) or {}
-                    llm_routes = run.get("llm_routes")
-                    reports = dict(run.get("reports") or {})
-                    analysts = list(run.get("analysts") or [])
-                formatted_error = _format_run_error(
-                    exc,
-                    current_agent=current_agent,
-                    llm_routes=llm_routes,
-                )
-                stopped_at = datetime.now().isoformat(timespec="seconds")
-                if _is_rate_limit_error(exc) and _has_useful_reports(reports):
-                    retry_after = _retry_after_seconds(exc)
-                    retry_text = (
-                        f" Retry after about {retry_after} seconds or switch models."
-                        if retry_after is not None
-                        else " Retry after the provider limit resets or switch models."
+            auto_retry = bool(params.get("auto_retry_rate_limit", False))
+            if auto_retry:
+                remaining_cooldown = self._rate_limit_cooldown_until - time.monotonic()
+                if remaining_cooldown > 0:
+                    self._sleep(min(remaining_cooldown, 15.0))
+
+            attempt_params = dict(params)
+            attempt = 0
+            while True:
+                self._update(run_id, status="running")
+                try:
+                    self._run_analysis(run_id, attempt_params)
+                    break
+                except Exception as exc:
+                    logger.exception("run %s failed", run_id)
+                    current_agent = self._current_agent(run_id)
+                    with self._lock:
+                        run = self._runs.get(run_id) or {}
+                        llm_routes = run.get("llm_routes")
+                        reports = dict(run.get("reports") or {})
+                        analysts = list(run.get("analysts") or attempt_params.get("analysts") or ["market"])
+                        run_metrics = deepcopy(run.get("run_metrics") or {})
+                    formatted_error = _format_run_error(
+                        exc,
+                        current_agent=current_agent,
+                        llm_routes=llm_routes,
                     )
-                    self._update(
-                        run_id,
-                        status="paused",
-                        error=formatted_error,
-                        finished_at=stopped_at,
-                        paused_at=stopped_at,
-                        resume_available=True,
-                        resume_reason=(
+                    stopped_at = datetime.now().isoformat(timespec="seconds")
+                    if _is_rate_limit_error(exc):
+                        retry_after = _retry_after_seconds(exc)
+                        cooldown = min((retry_after if retry_after is not None else 10) + 2, 15)
+                        self._rate_limit_cooldown_until = time.monotonic() + cooldown
+
+                        if (
+                            auto_retry
+                            and attempt < MAX_AUTO_RATE_LIMIT_RETRIES
+                            and (retry_after is None or retry_after <= AUTO_RETRY_MAX_WAIT_SECONDS)
+                        ):
+                            attempt += 1
+                            wait_seconds = (retry_after if retry_after is not None else 8) + 2
+                            start_node, resume_mode = _first_resume_node(reports, analysts)
+                            self._update(
+                                run_id,
+                                warning=(
+                                    f"Provider rate limit on {current_agent or 'agent'}; "
+                                    f"auto-retrying in {wait_seconds}s "
+                                    f"(attempt {attempt}/{MAX_AUTO_RATE_LIMIT_RETRIES})."
+                                ),
+                                retry_after_seconds=retry_after,
+                            )
+                            self._save_index()
+                            self._sleep(wait_seconds)
+                            if reports and resume_mode != "restart":
+                                attempt_params["resume_start_node"] = start_node
+                                attempt_params["resume_initial_state"] = _state_overrides_from_reports(reports)
+                            continue
+
+                        retry_text = (
+                            f" Retry after about {retry_after} seconds or switch models."
+                            if retry_after is not None
+                            else " Retry after the provider limit resets or switch models."
+                        )
+                        reason_prefix = (
                             "Paused after a provider rate limit with completed report sections."
-                            + retry_text
+                            if _has_useful_reports(reports)
+                            else "Paused after a provider rate limit before the first report completed."
+                        )
+                        self._update(
+                            run_id,
+                            status="paused",
+                            error=formatted_error,
+                            finished_at=stopped_at,
+                            paused_at=stopped_at,
+                            resume_available=True,
+                            resume_reason=reason_prefix + retry_text,
+                            retry_after_seconds=retry_after,
+                            agent_status=_derive_agent_status(
+                                reports,
+                                analysts,
+                                False,
+                                halted_status="paused",
+                            ),
+                            traceback=traceback.format_exc()[-4000:],
+                        )
+                        self._record_llm_usage(
+                            run_id,
+                            attempt_params,
+                            run_metrics=run_metrics,
+                            reports=reports,
+                        )
+                        break
+                    if is_model_route_error(exc):
+                        recovered = self._attempt_model_recovery(
+                            run_id, attempt_params, exc, current_agent, reports, analysts
+                        )
+                        if recovered:
+                            return
+                        self._update(
+                            run_id,
+                            status="failed",
+                            error=formatted_error,
+                            finished_at=stopped_at,
+                            resume_available=False,
+                            resume_reason=None,
+                            retry_after_seconds=None,
+                            agent_status=_derive_agent_status(
+                                reports,
+                                analysts,
+                                False,
+                                halted_status="failed",
+                            ),
+                            traceback=traceback.format_exc()[-4000:],
+                        )
+                        self._record_llm_usage(
+                            run_id,
+                            attempt_params,
+                            run_metrics=run_metrics,
+                            reports=reports,
+                        )
+                        break
+                    self._update(
+                        run_id,
+                        status="failed",
+                        error=formatted_error,
+                        finished_at=stopped_at,
+                        resume_available=False,
+                        resume_reason=None,
+                        retry_after_seconds=None,
+                        agent_status=_derive_agent_status(
+                            reports,
+                            analysts,
+                            False,
+                            halted_status="failed",
                         ),
-                        retry_after_seconds=retry_after,
-                        agent_status=_derive_agent_status(reports, analysts, False),
                         traceback=traceback.format_exc()[-4000:],
                     )
-                elif is_model_route_error(exc):
-                    recovered = self._attempt_model_recovery(
-                        run_id, params, exc, current_agent, reports, analysts
-                    )
-                    if recovered:
-                        return
-                    self._update(
+                    self._record_llm_usage(
                         run_id,
-                        status="failed",
-                        error=formatted_error,
-                        finished_at=stopped_at,
-                        resume_available=False,
-                        resume_reason=None,
-                        retry_after_seconds=None,
-                        traceback=traceback.format_exc()[-4000:],
+                        attempt_params,
+                        run_metrics=run_metrics,
+                        reports=reports,
                     )
-                else:
-                    self._update(
-                        run_id,
-                        status="failed",
-                        error=formatted_error,
-                        finished_at=stopped_at,
-                        resume_available=False,
-                        resume_reason=None,
-                        retry_after_seconds=None,
-                        traceback=traceback.format_exc()[-4000:],
-                    )
-            finally:
-                self._save_index()
+                    break
+            self._save_index()
 
     def _attempt_model_recovery(
         self,
@@ -1042,6 +1231,23 @@ class RunManager:
             config["max_risk_discuss_rounds"] = int(params["max_risk_rounds"])
         if params.get("max_context_tokens"):
             config["max_context_tokens"] = int(params["max_context_tokens"])
+        quick_provider_key = str(
+            config.get("quick_provider") or config.get("llm_provider") or ""
+        ).lower()
+        if quick_provider_key == "groq":
+            config["tool_output_max_chars"] = int(
+                params.get("tool_output_max_chars") or 950
+            )
+            config["fundamentals_max_tool_calls"] = min(
+                int(config.get("fundamentals_max_tool_calls", 4)),
+                3,
+            )
+            config["analyst_tool_call_limits"] = {
+                "market": 4,
+                "social": 3,
+                "news": 4,
+                "fundamentals": 3,
+            }
         config["max_recur_limit"] = compute_web_recur_limit(
             selected := params["analysts"],
             max_debate_rounds=params.get("max_debate_rounds") or config["max_debate_rounds"],
@@ -1129,6 +1335,61 @@ class RunManager:
             retry_after_seconds=None,
             finished_at=datetime.now().isoformat(timespec="seconds"),
         )
+        self._record_llm_usage(
+            run_id,
+            params,
+            run_metrics=run_metrics,
+            reports=reports,
+        )
+
+    def _record_llm_usage(
+        self,
+        run_id: str,
+        params: dict,
+        *,
+        run_metrics: dict[str, Any] | None = None,
+        reports: dict[str, Any] | None = None,
+    ) -> None:
+        """Persist estimated LLM token and cost telemetry to firm.db:llm_call_log."""
+        try:
+            from firm.config import FIRM_CONFIG
+            from firm.storage.db import FirmDB
+
+            metrics = run_metrics or {}
+            agents = metrics.get("agents") or {}
+            tool_chars = sum(int(a.get("tool_result_chars") or 0) for a in agents.values())
+            report_chars = sum(len(str(v)) for v in (reports or {}).values())
+            if tool_chars == 0 and report_chars == 0:
+                return
+            # Approximate 4 chars/token + base system prompt overhead per active agent
+            active_agents = max(len(agents), 1)
+            tokens_in = max(int(tool_chars / 4) + (active_agents * 450), 1)
+            tokens_out = max(int(report_chars / 4), 0)
+            routes = _llm_routes_from_params(params)
+            model = (
+                (routes.get("quick") or {}).get("model")
+                or (routes.get("deep") or {}).get("model")
+                or params.get("quick_model")
+                or params.get("deep_model")
+                or "unknown"
+            )
+            quick_rate = float(FIRM_CONFIG.llm_cost_per_1k_tokens_quick or 0.0)
+            deep_rate = float(FIRM_CONFIG.llm_cost_per_1k_tokens_deep or quick_rate)
+            cost_usd = round(((tokens_in / 1000.0) * quick_rate) + ((tokens_out / 1000.0) * deep_rate), 6)
+            default_home = Path.home() / ".tradingagents"
+            use_default_db = self._state_dir.resolve().parent == default_home.resolve()
+            db = FirmDB() if use_default_db else FirmDB(db_path=self._state_dir / "firm.db")
+            db.save_llm_call(
+                {
+                    "model": str(model),
+                    "tokens_in": tokens_in,
+                    "tokens_out": tokens_out,
+                    "cost_usd": cost_usd,
+                    "run_id": run_id,
+                }
+            )
+        except Exception:
+            logger.debug("llm_call_log telemetry skipped for run %s", run_id, exc_info=True)
 
     def _fuse_completed_run(self, run: dict) -> dict:
         """Run hybrid fusion and persist to firm audit log."""

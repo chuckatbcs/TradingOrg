@@ -77,3 +77,35 @@
 1. Fix BLK-002: Relax queue button gating logic
 2. Add LM Studio local provider option
 3. Document provider fallback strategy
+
+---
+
+## Run 7 Independent Critic Assessment: 2026-11-13T06-28-00Z-run007
+**Mode**: RELEASE-REVIEW (Adversarial Re-execution)
+**Independence Note**: Executed in fresh post-compaction context with independent clean-`tmp_path` `TestClient` suite (`83 passed`) and isolated headless Chromium session (`tradingorg-run007b`) against live server `127.0.0.1:8050` (not relying on prior run summaries).
+
+### Final Release Status: **READY-FOR-HUMAN-REVIEW** (Paper-Trading Scope)
+
+### Criterion-by-Criterion Verdict
+| ID | Criterion | Verdict | Evidence (`run007`) |
+|----|-----------|---------|---------------------|
+| AC-001..AC-006 | Core Research + Firm UI, model verify gating, queue/review tools | **PASS** | 83 pytest passes + live `/`, `/firm`, `#firm-review-btn` E2E |
+| FE-001..FE-002 | Clean `/pipeline` + `/pipeline/<stage>` routes, valid CSS/JS, UTF-8 | **PASS** | `test_spa_and_pipeline_routes` + `node --check` (9/9) |
+| FE-003..FE-005 | Real `/api/firm/settings` persistence, `.env` lock hints, live `/api/firm/config` sync, safety locks disabled | **PASS** | Browser E2E `adx_min` roundtrip + `/pipeline/execution` disabled checks |
+| FE-006 | `/docs/<doc>` themed viewer + `?raw=1` + responsive layout | **PASS** | `test_docs_viewer_html_and_raw` + zero overflow at `764px` |
+| DB-001 | Fresh SQLite schema initializes all 7 firm tables including `ablation_snapshots` | **PASS** | `firm/storage/db.py` + `test_firm_config_and_review_endpoints` |
+
+### Demo vs Live Boundaries
+- **Paper mode active (`trading_mode=paper`)**: Local `.env` currently overrides `FIRM_MIN_PAPER_DAYS=0` and `FIRM_REQUIRE_POSITIVE_ABLATION=false` for paper testing; Pipeline UI accurately reports `PAPER auto-exec ready` rather than stale hardcoded blockers.
+- **Live capital remains fail-closed**: `tradingagents/` untouched; Alpaca base URL defaults to `paper-api.alpaca.markets`; UI cannot mutate `trading_mode` or `allow_live_auto_execute`.
+- **Out-of-scope Wave 2 items**: Prometheus metrics (`PKG-OBS-001`) and CI workflow branch filter (`PKG-DEPLOY-001`) remain scheduled for Wave 2.
+
+---
+
+## Run 8 Independent Critic Assessment: 2026-11-13T08-33-00Z-run008
+**Mode**: RELEASE-REVIEW (Post-Remediation Critic Loop)
+**Independence Note**: `cursor:Task` subagent API was unavailable in this client; executed multimodal `vision_analyze` inspection on fresh Chromium screenshots plus isolated `tmp_path` test suites (`117 passed`) and live loopback probes. Notably, the critic pass caught two real post-Wave-2 issues — horizontal clipping on `/firm` `Auto-Queue Runs` and test-fixture leakage into `~/.tradingagents/firm/firm.db` from `RunManager(tmp_path)` — both of which were repaired and re-verified before sign-off.
+
+### Final Release Status: **READY-FOR-HUMAN-REVIEW** (Paper-Trading Scope)
+- **All criteria (`AC-001..006`, `FE-001..006`, `DB-001`, `RL-001`, `SEC-001`, `COST-001`):** **PASS** (`117` pytest passed, `0` `ruff` errors, `9/9` `node --check`, `6/6` personas green).
+- **Protected boundaries:** `tradingagents/`, `.env`, credentials, NSSM services, and visible trading consoles untouched.

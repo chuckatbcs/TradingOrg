@@ -1,0 +1,226 @@
+[
+ {
+  "provider": "omniroute",
+  "model": "auto/best-fast",
+  "ok": true,
+  "seconds": 3.0,
+  "total_tokens": 192,
+  "completion_tokens": 62,
+  "resolved": "openai/gpt-oss-20b",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/gpt-oss:free",
+  "ok": true,
+  "seconds": 2.7,
+  "total_tokens": 168,
+  "completion_tokens": 38,
+  "resolved": "openai/gpt-oss-20b",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/gemini:free",
+  "ok": true,
+  "seconds": 8.35,
+  "total_tokens": 169,
+  "completion_tokens": 115,
+  "resolved": "gemini-3.1-flash-lite",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "pool/reasoning-free",
+  "ok": true,
+  "seconds": 8.94,
+  "total_tokens": 328,
+  "completion_tokens": 54,
+  "resolved": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "pool/fast-free",
+  "ok": true,
+  "seconds": 2.47,
+  "total_tokens": 233,
+  "completion_tokens": 103,
+  "resolved": "openai/gpt-oss-20b",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "pool/decision-free",
+  "ok": true,
+  "seconds": 2.47,
+  "total_tokens": 185,
+  "completion_tokens": 55,
+  "resolved": "openai/gpt-oss-20b",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "pool/coding-free",
+  "ok": true,
+  "seconds": 9.67,
+  "total_tokens": 313,
+  "completion_tokens": 39,
+  "resolved": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/reason:free",
+  "ok": true,
+  "seconds": 6.06,
+  "total_tokens": 472,
+  "completion_tokens": 198,
+  "resolved": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/coding:free",
+  "ok": true,
+  "seconds": 4.71,
+  "total_tokens": 314,
+  "completion_tokens": 40,
+  "resolved": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/moa:free",
+  "ok": true,
+  "seconds": 3.19,
+  "total_tokens": 599,
+  "completion_tokens": 43,
+  "resolved": "agnes-2.5-flash",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/nemotron:free",
+  "ok": true,
+  "seconds": 8.78,
+  "total_tokens": 481,
+  "completion_tokens": 207,
+  "resolved": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/deepseek:free",
+  "ok": false,
+  "seconds": 2.68,
+  "error": "HTTP 403: {\"error\":{\"message\":\"TH/deepseek-v4-flash:free: auth \u2014 [403]: Please confirm free-model data sharing in your dashboard to keep using this route. (HTTP 403)\",\"type\":\"permission_error\",\"code\":\"permission_denied\"},\"diagno"
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/glm:free",
+  "ok": false,
+  "seconds": 2.1,
+  "error": "HTTP 503: {\"error\":{\"message\":\"Service temporarily unavailable: all targets were skipped by pre-dispatch filters\",\"type\":\"service_unavailable\",\"code\":\"ALL_TARGETS_SKIPPED\"},\"diagnostics\":{\"poolSize\":2,\"attempted\":0,\"excluded\":[],\""
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/gemma:free",
+  "ok": true,
+  "seconds": 3.87,
+  "total_tokens": 127,
+  "completion_tokens": 1,
+  "resolved": "tinfoil/gemma4-31b",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/beam:free",
+  "ok": true,
+  "seconds": 3.73,
+  "total_tokens": 139,
+  "completion_tokens": 53,
+  "resolved": "reflection/beam-free",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/code:free",
+  "ok": true,
+  "seconds": 4.14,
+  "total_tokens": 146,
+  "completion_tokens": 112,
+  "resolved": "cohere/north-mini-code:free",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "judge/free",
+  "ok": false,
+  "seconds": 2.62,
+  "error": "HTTP 429: {\"error\":{\"message\":\"Service temporarily unavailable: all targets were skipped by pre-dispatch filters reset after 4m 9s\",\"type\":\"rate_limit_error\",\"code\":\"ALL_TARGETS_SKIPPED\",\"retry_after\":249,\"reset_at\":\"2026-11-14T19"
+ },
+ {
+  "provider": "omniroute",
+  "model": "auto/best-reasoning",
+  "ok": false,
+  "seconds": 12.37,
+  "error": "HTTP 400: {\"error\":{\"message\":\"firecrawl/news: model \u2014 Provider \\\"firecrawl\\\" is a search provider and does not support chat completions; use POST /v1/search instead. (HTTP 400); firecrawl/web: model \u2014 Provider \\\"firecrawl\\\" i"
+ },
+ {
+  "provider": "omniroute",
+  "model": "auto/best-chat",
+  "ok": false,
+  "seconds": 11.29,
+  "error": "HTTP 400: {\"error\":{\"message\":\"firecrawl/web: model \u2014 Provider \\\"firecrawl\\\" is a search provider and does not support chat completions; use POST /v1/search instead. (HTTP 400); firecrawl/news: model \u2014 Provider \\\"firecrawl\\\" i"
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/qwen-3.8:free",
+  "ok": false,
+  "seconds": 77.06,
+  "error": "timed out"
+ },
+ {
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "ok": false,
+  "seconds": 0.07,
+  "error": "HTTP 403: error code: 1010\n"
+ },
+ {
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "ok": false,
+  "seconds": 0.06,
+  "error": "HTTP 403: error code: 1010\n"
+ },
+ {
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "ok": false,
+  "seconds": 0.06,
+  "error": "HTTP 403: error code: 1010\n"
+ },
+ {
+  "provider": "openrouter",
+  "model": "google/gemma-4-26b-a4b-it:free",
+  "ok": false,
+  "seconds": 0.07,
+  "error": "HTTP 401: {\"error\":{\"message\":\"Missing Authentication header\",\"code\":401}}"
+ },
+ {
+  "provider": "openrouter",
+  "model": "meta-llama/llama-3.3-70b-instruct:free",
+  "ok": false,
+  "seconds": 0.08,
+  "error": "HTTP 401: {\"error\":{\"message\":\"Missing Authentication header\",\"code\":401}}"
+ },
+ {
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "ok": false,
+  "seconds": 0.11,
+  "error": "HTTP 404: 404 page not found\n"
+ }
+]

@@ -1,21 +1,12 @@
 """Tests for firm screener."""
 
-
-
 import pandas as pd
-
 import pytest
-
-
 
 from firm.universe.screener import ScreenResult, _volume_ratio, screen_symbol, screen_universe
 
 
-
-
-
 @pytest.mark.unit
-
 def test_screen_insufficient_history(monkeypatch):
 
     monkeypatch.setattr(

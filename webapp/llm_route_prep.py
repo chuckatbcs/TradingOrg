@@ -153,13 +153,13 @@ def prepare_verify_routes(
         if launch.error and not launch.reached:
             launch_notes.append(f"{role}: launch failed: {launch.error}")
         # Host agent may relocate LM Studio off a blocked port (e.g. 1234 → 1235).
-        if launch.backend_url:
+        if getattr(launch, "backend_url", None) and isinstance(launch.backend_url, str):
             backend_url = launch.backend_url
             routes[role]["backend_url"] = backend_url
 
         probe = probe_llm_endpoint(provider, backend_url, timeout=5)
         catalog = list(probe.get("models") or [])
-        if probe.get("backend_url"):
+        if probe.get("backend_url") and isinstance(probe.get("backend_url"), str):
             backend_url = probe.get("backend_url")
             routes[role]["backend_url"] = backend_url
 
@@ -189,7 +189,7 @@ def verify_and_apply_models(
         raise LlmVerifyError(notes)
 
     model_resolution: dict[str, dict] = {}
-    for route_input, route_result in zip(verify_inputs, result.get("routes") or []):
+    for route_input, route_result in zip(verify_inputs, result.get("routes") or [], strict=False):
         role = route_result.get("role") or route_input.get("role")
         if not role:
             continue

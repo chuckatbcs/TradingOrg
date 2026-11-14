@@ -1,0 +1,72 @@
+{
+ "pool/reasoning-free": {
+  "ok": 0,
+  "of": 3,
+  "times": [
+   "HTTP429",
+   "HTTP429",
+   "HTTP429"
+  ],
+  "resolved": []
+ },
+ "free/gpt-oss:free": {
+  "ok": 3,
+  "of": 3,
+  "times": [
+   0.47,
+   1.09,
+   0.82
+  ],
+  "resolved": [
+   "openai/gpt-oss-20b"
+  ]
+ },
+ "free/moa:free": {
+  "ok": 3,
+  "of": 3,
+  "times": [
+   1.78,
+   1.83,
+   2.23
+  ],
+  "resolved": [
+   "agnes-2.5-flash"
+  ]
+ },
+ "free/gemini:free": {
+  "ok": 3,
+  "of": 3,
+  "times": [
+   2.67,
+   10.08,
+   12.78
+  ],
+  "resolved": [
+   "gemini-3.1-flash-lite"
+  ]
+ },
+ "pool/fast-free": {
+  "ok": 3,
+  "of": 3,
+  "times": [
+   1.25,
+   0.95,
+   1.14
+  ],
+  "resolved": [
+   "openai/gpt-oss-20b"
+  ]
+ },
+ "pool/decision-free": {
+  "ok": 3,
+  "of": 3,
+  "times": [
+   0.95,
+   0.93,
+   1.1
+  ],
+  "resolved": [
+   "openai/gpt-oss-20b"
+  ]
+ }
+}

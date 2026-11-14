@@ -6,7 +6,7 @@ import logging
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Protocol
 
-from firm.config import FIRM_CONFIG
+from firm.config import FIRM_CONFIG, check_llm_budget
 from firm.ops.notifications import notify
 from firm.universe.market_screener import resolve_screening_universe
 from firm.universe.screener import screen_universe
@@ -103,6 +103,9 @@ def queue_screener_finalists(
     manager = run_manager or _run_manager
     if manager is None:
         raise RuntimeError("RunManager not bound — start the web server first")
+    budget = check_llm_budget()
+    if not budget.get("allowed", True):
+        raise RuntimeError(f"LLM daily cost cap reached ({budget.get('reason')})")
 
     n = top_n if top_n is not None else FIRM_CONFIG.premarket_screen_top_n
     date = trade_date or datetime.now().strftime("%Y-%m-%d")

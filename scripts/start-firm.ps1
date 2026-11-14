@@ -5,7 +5,8 @@
 param(
     [switch]$TestOnly,
     [switch]$NoBrowser,
-    [int]$Port = 0  # 0 = auto-select open port
+    [int]$Port = 0,  # 0 = auto-select open port
+    [string]$BindHost = "127.0.0.1"
 )
 
 $ErrorActionPreference = "Stop"
@@ -91,18 +92,21 @@ Write-Host "[*] Seeding demo data..." -ForegroundColor Yellow
 & $Python -c @"
 import sqlite3, os
 from datetime import datetime, timedelta
-db_path = r'$($DbDir.Replace('\', '\\\\'))\\firm.db'
-conn = sqlite3.connect(db_path)
+from pathlib import Path
+from firm.storage.db import FirmDB
+db_path = Path(r'$($DbDir.Replace('\', '\\\\'))') / 'firm.db'
+FirmDB(db_path=db_path)
+conn = sqlite3.connect(str(db_path))
 c = conn.cursor()
 today = datetime.now().strftime('%Y-%m-%d')
-yesterday = (datetime.now() - timedelta(days=1)).strftime('%Y-%m-%d')
-# Insert sample fused signals
-for i, ticker in enumerate(['AAPL', 'MSFT', 'NVDA']):
-    c.execute('INSERT OR IGNORE INTO fused_signals (run_id, ticker, trade_date, quant_pass, quant_score, llm_pass, llm_rating, llm_score, regime, regime_multiplier, fused_score, fused_pass, blockers, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-        (f'demo-{i}', ticker, today, 1, 75.0+i*5, 1, 'bullish', 0.8+i*0.05, 'bull', 1.0, 0.85+i*0.02, 1, '[]', datetime.now().isoformat()))
-# Insert sample lesson
-c.execute('INSERT OR IGNORE INTO lessons (content, source, created_at) VALUES (?,?,?)',
-    ('Demo lesson: bull regime active', 'seed', datetime.now().isoformat()))
+# Insert sample fused signals only when table is empty
+if c.execute('SELECT COUNT(*) FROM fused_signals').fetchone()[0] == 0:
+    for i, ticker in enumerate(['AAPL', 'MSFT', 'NVDA']):
+        c.execute('INSERT INTO fused_signals (run_id, ticker, trade_date, quant_pass, quant_score, llm_pass, llm_rating, llm_score, regime, regime_multiplier, fused_score, fused_pass, blockers, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            (f'demo-{i}', ticker, today, 1, 75.0+i*5, 1, 'Buy', 0.8+i*0.05, 'bull', 1.0, 0.85+i*0.02, 1, '[]', datetime.now().isoformat()))
+if c.execute('SELECT COUNT(*) FROM lessons').fetchone()[0] == 0:
+    c.execute('INSERT INTO lessons (content, source, created_at) VALUES (?,?,?)',
+        ('Demo lesson: bull regime active', 'seed', datetime.now().isoformat()))
 conn.commit()
 conn.close()
 print('[OK] Demo data seeded')
@@ -110,8 +114,8 @@ print('[OK] Demo data seeded')
 
 # 7. Start server
 Write-Host ""
-Write-Host "[*] Starting Trading Firm server on port $Port..." -ForegroundColor Yellow
-$proc = Start-Process -FilePath $Python -ArgumentList "-m", "uvicorn", "webapp.server:app", "--host", "0.0.0.0", "--port", "$Port", "--reload" -PassThru -WindowStyle Normal
+Write-Host "[*] Starting Trading Firm server on ${BindHost}:$Port..." -ForegroundColor Yellow
+$proc = Start-Process -FilePath $Python -ArgumentList "-m", "uvicorn", "webapp.server:app", "--host", "$BindHost", "--port", "$Port", "--reload" -PassThru -WindowStyle Normal
 
 Write-Host ""
 Write-Host "=== Trading Firm Ready ===" -ForegroundColor Green

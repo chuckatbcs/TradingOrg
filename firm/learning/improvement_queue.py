@@ -19,7 +19,7 @@ class ImprovementItem:
 def generate_improvements(ablation_summary: dict[str, Any]) -> list[ImprovementItem]:
     """Generate improvements based on ablation results."""
     improvements: list[ImprovementItem] = []
-    
+
     # Example logic: if quant outperforms hybrid significantly
     if ablation_summary.get("quant_score", 0) > ablation_summary.get("fused_score", 0) + 0.1:
         improvements.append(
@@ -30,7 +30,7 @@ def generate_improvements(ablation_summary: dict[str, Any]) -> list[ImprovementI
                 source_metric="quant_vs_fused",
             )
         )
-        
+
     return improvements
 
 

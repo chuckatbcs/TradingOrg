@@ -167,7 +167,8 @@ def execute_fused_run(run: dict) -> dict:
         "status": result.get("status", "unknown"),
         "message": result.get("reason"),
     }
-    log_execution(exec_record)
+    if result.get("status") == "blocked":
+        log_execution(exec_record)
     sync_positions()
 
     return {
@@ -231,6 +232,12 @@ def serve(force_stop: bool = False) -> None:
     - If force_stop=True, always stop.
     - Otherwise, toggle based on current state.
     """
+    try:
+        signal.signal(signal.SIGINT, _handle_shutdown)
+        signal.signal(signal.SIGTERM, _handle_shutdown)
+    except (ValueError, OSError):
+        pass
+
     state = scheduler_state()
     if force_stop or state["running"]:
         stop_scheduler_service()
@@ -247,13 +254,5 @@ def _handle_shutdown(signum: int, frame) -> None:
     sys.exit(0)
 
 
-# Register graceful shutdown on SIGINT / SIGTERM for Windows services
-try:
-    import signal
-    import sys
-
-    signal.signal(signal.SIGINT, _handle_shutdown)
-    signal.signal(signal.SIGTERM, _handle_shutdown)
-except (ValueError, OSError):
-    # Signal handling may fail in non-main threads
-    pass
+if __name__ == "__main__":
+    serve(force_stop="--force-stop" in sys.argv)

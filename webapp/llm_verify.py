@@ -9,7 +9,6 @@ import requests as http_requests
 from webapp.llm_endpoint import llm_auth_headers, resolve_llm_base_url
 from webapp.model_resolution import resolve_model
 
-
 PING_TOOL = {
     "type": "function",
     "function": {
@@ -22,6 +21,20 @@ PING_TOOL = {
         },
     },
 }
+
+# Reasoning models (gpt-oss, qwen3.8, ...) spend tokens on hidden reasoning before
+# emitting the tool call. A 64-token cap makes them hit the ceiling first and the
+# provider answers "Tool choice is required, but model did not call a tool".
+SMOKE_MAX_TOKENS = 512
+
+
+def _is_unsupported_tool_error(body: str) -> bool:
+    low = body.lower()
+    return "not supported" in low or "tool calling" in low or "does not support tools" in low
+
+
+def _is_rate_limit_error(status_code: int, body: str) -> bool:
+    return status_code == 429 or "rate limit" in body.lower()
 
 
 def smoke_tool_call(
@@ -48,7 +61,7 @@ def smoke_tool_call(
             ],
             "tools": [PING_TOOL],
             "tool_choice": tool_choice,
-            "max_tokens": 64,
+            "max_tokens": SMOKE_MAX_TOKENS,
         }
         try:
             resp = http_requests.post(
@@ -60,10 +73,12 @@ def smoke_tool_call(
             if resp.status_code >= 400:
                 body = (resp.text or "")[:240]
                 last_err = f"HTTP {resp.status_code}: {body or resp.reason}"
+                if _is_unsupported_tool_error(body):
+                    return {"ok": False, "error": last_err, "unsupported": True}
+                if _is_rate_limit_error(resp.status_code, body):
+                    return {"ok": False, "error": last_err, "rate_limited": True}
                 # Retry with the other tool_choice shape when the server rejects ours.
-                if "tool_choice" in body.lower() or resp.status_code == 400:
-                    continue
-                return {"ok": False, "error": last_err}
+                continue
             data = resp.json()
             msg = (data.get("choices") or [{}])[0].get("message") or {}
             tool_calls = msg.get("tool_calls") or []
@@ -103,6 +118,11 @@ def verify_routes(routes: list[dict[str, Any]], *, max_candidates: int = 3) -> d
             notes.append(
                 f"{role}: smoke failed for {resolution.resolved!r}: {smoke.get('error')}"
             )
+            # Rate limits are transient and model-agnostic: remapping to a
+            # different model cannot help and would silently change the user's
+            # selection, so stop here and surface the real cause.
+            if smoke.get("rate_limited"):
+                break
             exclude.add(resolution.resolved)
             next_resolution = resolve_model(
                 requested, catalog, provider=provider, exclude=exclude

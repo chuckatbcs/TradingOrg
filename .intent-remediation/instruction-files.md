@@ -135,3 +135,73 @@ DISCORD_WEBHOOK_URL=
 # for the same keys. Secrets (Alpaca keys, live mode) are never written from the UI.
 
 ```
+
+## AGENTS.md
+
+```
+# AGENTS.md — TradingOrg (`firm-on-upstream`)
+
+## Source of Truth (Read Order)
+1. `SOUL.md` — Brand identity, paper-only mandate, and package ownership.
+2. `01_Docs/Production-Status.md` — Wave milestones and open issues.
+3. `01_Docs/OPERATIONS.md` & `DEPLOYMENT.md` — Runtime and service operations.
+4. `.project-finisher/STATE.json` & `.project-finisher/ACCEPTANCE-CRITERIA.md` — Active verification state.
+
+## Protected Files & Boundaries
+- Never inspect, print, stage, or commit `.env`, `.env.*` (except `.env.example` / `.env.firm.example`), API keys, or broker credentials.
+- Never modify `tradingagents/` directly unless explicitly authorized by the user; implement extensions and fixes in `firm/`, `webapp/`, and `tests/`.
+- Paper-only execution (`FIRM_TRADING_MODE=paper`) is mandatory unless explicit human authorization and all `FIRM_CONFIG` gates (`allow_live_auto_execute`, `min_paper_days >= 60`, positive ablation) are satisfied.
+
+## Validation & Workflow
+- Do not work on `main`; use `firm-on-upstream` or an authorized feature branch.
+- Run `.venv/Scripts/python.exe -m pytest tests/test_firm_*.py tests/test_webapp_routes.py tests/test_web_*.py -q` and `ruff check` on touched Python files before committing.
+- Never run `git add -A`, force-push, or merge without explicit user approval.
+
+```
+
+## SOUL.md
+
+```
+# SOUL.md — Trading Firm (firm-on-upstream)
+
+**Project Code:** CBV-FIRM  
+**Architecture Model:** Git Software Repo on upstream/main  
+**Brand Identity:** C.B. Ventures Autonomous Portfolio — Firm Module  
+
+## 1. Persona & Operating Role
+This project extends TradingAgents with a paper-only autonomous trading firm backbone. Operates under strict v2.1.0-PRODUCTION guidelines: zero live orders, deterministic change logging, and full audit trails.
+
+## 2. Editorial & Output Style
+- Dense, structured, highly technical, and concise.
+- Verify every deliverable before marking complete.
+- Never modify `tradingagents/` directly; extend via `firm/`.
+- All executions are paper-only unless `FIRM_ALLOW_LIVE_AUTO_EXECUTE=true` AND `min_paper_days >= 60` AND ablation is positive.
+
+## 3. Visual / Audio Constraints
+- Logs: JSON structured, correlation IDs per trade lifecycle event.
+- Discord alerts: short, action-oriented, color-coded (green=ok, yellow=watch, red=circuit-break).
+- Frontend: match existing TradingAgents webapp theme (`webapp/static/`).
+
+## 4. Key Operating Rules
+- **Paper-hard default**: `FIRM_TRADING_MODE=paper` in `.env.firm.example`.
+- **Kill-switch**: Daily loss > 3% blocks new buys immediately.
+- **LLM cost cap**: $10/day default; track in `llm_call_log`.
+- **Regime-aware**: Bear regime → no new longs; choppy → size reduction.
+- **Ablation gate**: `require_positive_ablation=true` by default.
+- **Scheduler off by default**: `scheduler_enabled=false` until explicitly started.
+
+## 5. File Ownership Map
+| Package | Owner Files |
+|---------|-------------|
+| PKG-SEC-001 | `firm/config.py`, `firm/signals/fusion.py`, `firm/service.py`, `firm/risk/sizing.py` |
+| PKG-EXEC-001 | `firm/service.py`, `firm/execution/alpaca.py`, `firm/execution/orders.py` |
+| PKG-SVC-001 | `firm/ops/scheduler.py`, `firm/service.py` |
+| PKG-COST-001 | `firm/config.py`, `firm/storage/db.py` |
+| PKG-REFLECT-001 | `firm/ops/scheduler.py`, `firm/learning/reviewer.py` |
+| PKG-DISC-001 | `firm/universe/screener.py`, `firm/service.py` |
+| PKG-KS-001 | `tests/test_killswitch.py` |
+| PKG-TEST-002 | `tests/test_firm_integration.py` |
+| PKG-PLAN-001 | `firm/backtest/ablation_tracker.py`, `firm/storage/db.py` |
+| PKG-IMPL-001 | `firm/learning/improvement_queue.py`, `firm/learning/reviewer.py` |
+
+```

@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "project_id": "TradingOrg",
-  "canonical_source": "git@github.com:user/TradingOrg.git:firm-on-upstream",
-  "run_sequence": 6,
-  "last_run_id": "2026-11-12T19-40-00Z-run006",
-  "last_mode": "REPAIR",
-  "baseline_commit": "f01a7af083ca037ee63265ceabc5bff39679db8f",
-  "current_work_commit": "fd5c490",
-  "last_independently_verified_commit": "fd5c490",
-  "acceptance_fingerprint": "sha256:pipeline_frontend_redesign_verified",
+  "canonical_source": "https://github.com/chuckatbcs/TradingOrg.git:firm-on-upstream",
+  "run_sequence": 8,
+  "last_run_id": "2026-11-13T08-33-00Z-run008",
+  "last_mode": "RELEASE-REVIEW",
+  "baseline_commit": "dfc18f0297b16536112abcadd0ad533393fd8b13",
+  "current_work_commit": "dfc18f0297b16536112abcadd0ad533393fd8b13+working-tree",
+  "last_independently_verified_commit": "dfc18f0297b16536112abcadd0ad533393fd8b13+working-tree",
+  "acceptance_fingerprint": "sha256:7fbf5b2f85f3ee4c",
   "requirements": {
     "AC-001": "PASS",
     "AC-002": "PASS",
@@ -21,7 +21,11 @@
     "FE-003": "PASS",
     "FE-004": "PASS",
     "FE-005": "PASS",
-    "FE-006": "PASS"
+    "FE-006": "PASS",
+    "DB-001": "PASS",
+    "RL-001": "PASS",
+    "SEC-001": "PASS",
+    "COST-001": "PASS"
   },
   "open_blockers": [],
   "tested_candidates": [
@@ -41,13 +45,25 @@
       "id": "TC-003",
       "description": "Full pipeline audit - all 7 phases verified",
       "result": "PASS",
-      "evidence": "Discovery✅ Analysis✅ Fusion✅ Monitoring✅ Reflection✅ Planning✅ | Execution⚠️ blocked by design"
+      "evidence": "Discovery\u2705 Analysis\u2705 Fusion\u2705 Monitoring\u2705 Reflection\u2705 Planning\u2705 | Execution\u26a0\ufe0f blocked by design"
     },
     {
       "id": "TC-004",
       "description": "Pipeline frontend visualization (8 pages: main + 7 detail)",
       "result": "REPAIRED - now renders styled + interactive",
       "evidence": "run006: fixed template brace-escape bug + stray paren + CSS typo + contrast; verified in headless browser across all 8 pages"
+    },
+    {
+      "id": "TC-005",
+      "description": "Unified webapp routes (/firm, /pipeline/<stage>, /docs/<name>), live /api/firm/settings roundtrip, env-locked safety gates, and FirmDB ablation_snapshots schema init",
+      "result": "PASS",
+      "evidence": "run007: 83 pytest passed + 9/9 node --check + isolated Chromium E2E across /, /firm, /pipeline, /pipeline/discovery, /pipeline/execution, /docs/MODELS.md, /docs/OPERATIONS.md"
+    },
+    {
+      "id": "TC-006",
+      "description": "Full-remediate Waves 0-2: fail-closed evaluate_execution dict check, submit_paper_order POST /v2/orders, Groq 429 fractional ceil auto-retry + first-analyst pause/resume + ITPM tool budget, LLM cost circuit breaker, DOM sanitizeHTML/escapeHTML + security headers, and zero-ruff hygiene",
+      "result": "PASS",
+      "evidence": "run008: 117 pytest passed + 0 ruff errors + 9/9 node --check + 6/6 personas PASS with vision_analyze on after-jpm-429-desktop.png and after-firm-desktop.png"
     }
   ],
   "rejected_approaches": [
@@ -72,14 +88,24 @@
       "choice": "Shared design system across all 8 pipeline pages: identical body::before/::after atmospheric layers, shared .page-icon gradient, body background-color #06090e",
       "rationale": "Kills white flash and per-page background shift on full-page navigation; consistent site-wide look",
       "expires": null
+    },
+    {
+      "id": "DEC-003",
+      "date": "2026-11-13",
+      "choice": "Approved root AGENTS.md creation and full-remediate execution across firm/, webapp/, scripts/, and tests/ while preserving tradingagents/ and .env",
+      "rationale": "User authorized changes with stacked project-intent-remediation + autonomous-project-finisher invocation",
+      "expires": null
     }
   ],
   "outstanding_approvals": [],
   "release_status": "READY-FOR-HUMAN-REVIEW",
-  "next_safe_action": "human review of pipeline pages at http://localhost:8000/pipeline.html; commit generate_pipeline.py + webapp/static/pipeline* when approved",
+  "next_safe_action": "Review http://localhost:8050/ (paused JPM run ready to Resume) and http://localhost:8050/firm; authorize git stage & commit on firm-on-upstream when ready",
   "evidence_index": [
     "runs/run001/api-health-check.txt",
     "runs/run001/frontend-state.json",
-    "VERIFICATION-EVIDENCE.md#run006"
+    "VERIFICATION-EVIDENCE.md#run006",
+    "VERIFICATION-EVIDENCE.md#run007",
+    "VERIFICATION-EVIDENCE.md#run008",
+    "../.intent-remediation/INTENT-REMEDIATION-SUMMARY.md"
   ]
 }

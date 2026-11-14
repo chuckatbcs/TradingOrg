@@ -134,7 +134,11 @@ def _submit_to_url(
         "time_in_force": time_in_force,
     }
     logger.info("PAPER-ONLY Submit %s %s %s [paper]", side, qty, symbol)
-    return _request(base_url, payload)
+    return _request(
+        "POST",
+        f"{base_url.rstrip('/')}/v2/orders",
+        json=payload,
+    )
 
 
 def close_position(symbol: str) -> dict:

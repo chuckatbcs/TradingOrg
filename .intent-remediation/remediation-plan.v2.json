@@ -1,0 +1,266 @@
+{
+  "project": "TradingOrg",
+  "version": "2.0",
+  "branch": "firm-on-upstream",
+  "baseline_commit": "dfc18f0297b16536112abcadd0ad533393fd8b13",
+  "packages": [
+    {
+      "id": "REM-W0-EXEC",
+      "wave": 0,
+      "priority": "P0",
+      "specialty": "security",
+      "title": "Enforce fail-closed execution dict contract, fix submit_paper_order & deduplicate execution audit rows, enrich KillSwitch status, fix scheduler join, and isolate signal handlers",
+      "finding_ids": ["FND-001", "FND-002", "FND-006"],
+      "files_owned": [
+        "firm/execution/orders.py",
+        "firm/execution/alpaca.py",
+        "firm/ops/killswitch.py",
+        "firm/ops/scheduler.py",
+        "firm/portfolio/sync.py",
+        "firm/service.py",
+        "tests/test_killswitch.py",
+        "tests/test_firm_exec_guards.py"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
+      "implementation_steps": [
+        "Fix firm/execution/orders.py evaluate_execution() to extract allowed bool from FIRM_CONFIG.can_auto_execute() (supporting dict {'allowed': bool, 'reason': str} or bool mocks) and return ExecutionDecision(False, reason) when disallowed.",
+        "Fix firm/execution/alpaca.py _submit_to_url() to call _request('POST', f'{base_url.rstrip(\"/\")}/v2/orders', json=payload).",
+        "In firm/service.py execute_fused_run(), call log_execution(exec_record) only when result.get('status') == 'blocked' so placed/rejected orders logged by execute_market_order() are not duplicated and retain message='paper_mode=paper'; move SIGINT/SIGTERM registration inside serve() and add __main__ entrypoint.",
+        "Update firm/ops/killswitch.py and firm/portfolio/sync.py to check alpaca.validate_credentials() and can_auto_execute()['allowed'] properly; persist last_loss_pct in kill_state.json and enrich KillSwitch.status() with triggered, blocked, daily_loss_pct, and daily_loss_limit_pct.",
+        "Fix firm/ops/scheduler.py job_premarket_scan() to format candidate ticker strings [c['ticker'] if isinstance(c, dict) else str(c) for c in tickers].",
+        "Add unit tests in tests/test_firm_exec_guards.py and tests/test_killswitch.py."
+      ],
+      "acceptance_criteria": [
+        "evaluate_execution('AAPL', 'sell') returns allowed=False when FirmConfig.can_auto_execute()['allowed'] is False.",
+        "submit_paper_order() POSTs to https://paper-api.alpaca.markets/v2/orders with json payload.",
+        "KillSwitch.status() returns triggered, blocked, daily_loss_pct, and daily_loss_limit_pct.",
+        "job_premarket_scan() handles list[dict] candidates without TypeError."
+      ],
+      "verification_commands": [
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_firm_exec_guards.py C:/Users/cblac/TradingOrg/tests/test_killswitch.py -q"
+      ],
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- firm/execution/orders.py firm/execution/alpaca.py firm/ops/killswitch.py firm/ops/scheduler.py firm/portfolio/sync.py firm/service.py tests/test_killswitch.py && rm -f tests/test_firm_exec_guards.py",
+      "effort": "S",
+      "depends_on": [],
+      "recommended_tier": "Tier 1: Frontier Architect & Security Critic"
+    },
+    {
+      "id": "REM-W0-RUNS",
+      "wave": 0,
+      "priority": "P0",
+      "specialty": "backend",
+      "title": "Groq/Cloud 429 fractional retry-after backoff, queue pacing, first-analyst pause/resume, halted agent status, Groq ITPM tool budget, and llm_call_log recording",
+      "finding_ids": ["FND-003", "FND-005", "FND-010"],
+      "files_owned": [
+        "webapp/runs.py",
+        "tests/test_web_run_resume.py"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
+      "implementation_steps": [
+        "Upgrade _retry_after_seconds() in webapp/runs.py to parse fractional seconds (8.879999999s -> 9) and milliseconds (ms) via math.ceil.",
+        "Make _format_run_error() provider-aware (groq ITPM vs openrouter vs generic) and redact raw org_[a-z0-9]+ organization IDs.",
+        "Add halted_status ('paused'|'failed') to _derive_agent_status() so stopped runs never display a stale in_progress badge; normalize persisted runs in _load_index() so prior 429 failed runs (including JPM/DIS/PG/ABT) become resumable paused runs with accurate agent_status and provider-accurate error text.",
+        "In RunManager._execute(), when auto_retry_rate_limit is enabled (set on start_run/resume_run) and _is_rate_limit_error(exc) has retry_after <= 30s, sleep (retry_after + 2s) up to 2 attempts and retry from completed partial reports; record rate-limit cooldown timestamp so the next queued run paces itself; mark any remaining rate-limit error status='paused' (resume_available=True) even when reports == {}.",
+        "When quick provider is 'groq', default tool_output_max_chars=950, fundamentals_max_tool_calls=3, and analyst_tool_call_limits={'market':4,'social':3,'news':4,'fundamentals':3} in _run_analysis() unless explicitly overridden.",
+        "Add _record_llm_usage() in RunManager to log estimated token & cost rows to FirmDB.save_llm_call() on run completion or pause.",
+        "Add comprehensive unit tests in tests/test_web_run_resume.py."
+      ],
+      "acceptance_criteria": [
+        "_retry_after_seconds() returns 9 for 'Please try again in 8.879999999s'.",
+        "test_rate_limit_failure_with_reports_marks_run_paused continues to pass in <1s.",
+        "First-analyst 429 (reports == {}) marks run paused with resume_available=True and agent_status[0].status == 'paused'.",
+        "Transient sub-30s 429 auto-waits and succeeds on retry; Groq 429 error text cites Groq ITPM limits without mentioning OpenRouter credits."
+      ],
+      "verification_commands": [
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_web_run_resume.py -q"
+      ],
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- webapp/runs.py tests/test_web_run_resume.py",
+      "effort": "M",
+      "depends_on": [],
+      "recommended_tier": "Tier 1: Frontier Architect & Security Critic"
+    },
+    {
+      "id": "REM-W0-WEBSEC",
+      "wave": 0,
+      "priority": "P0",
+      "specialty": "frontend",
+      "title": "Sanitize DOM innerHTML/Markdown sinks, parallelize Firm Dashboard loaders, and harden start-firm.ps1 fresh-DB init & loopback bind",
+      "finding_ids": ["FND-004", "FND-010"],
+      "files_owned": [
+        "webapp/static/app.js",
+        "scripts/start-firm.ps1"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
+      "implementation_steps": [
+        "Add sanitizeHTML() in webapp/static/app.js using DOMParser to strip <script>, <style>, <iframe>, <object>, <embed>, inline on* attributes, and javascript:/data:text/html URLs while preserving Markdown tables, headings, lists, and code blocks; wrap marked.parse() output in sanitizeHTML().",
+        "Apply escapeHTML() across all dynamic fields in loadLessons, loadAblation, loadExecutions, loadKillswitchEvents, loadDbStats, renderSignalsTable, renderPositionsTable, renderScreenTable, formatScreenIssues, and renderBacktestResults, and support paused/failed agent badge classes.",
+        "Refactor refreshFirmDashboard() to execute sub-loaders concurrently via Promise.allSettled().",
+        "Update scripts/start-firm.ps1 to call FirmDB() before seeding demo rows and default -BindHost to 127.0.0.1."
+      ],
+      "acceptance_criteria": [
+        "node --check webapp/static/app.js exits 0.",
+        "All untrusted strings in Firm tables/lists are HTML-escaped and Markdown reports strip script/onerror payloads.",
+        "Firm Dashboard sub-panels load concurrently in <1s without waterfall blocking.",
+        "scripts/start-firm.ps1 -TestOnly exits 0."
+      ],
+      "verification_commands": [
+        "node --check C:/Users/cblac/TradingOrg/webapp/static/app.js"
+      ],
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- webapp/static/app.js scripts/start-firm.ps1",
+      "effort": "M",
+      "depends_on": [],
+      "recommended_tier": "Tier 2: Full-Stack & Product Builder"
+    },
+    {
+      "id": "REM-W1-COST",
+      "wave": 1,
+      "priority": "P1",
+      "specialty": "backend",
+      "title": "Implement FirmDB.list_llm_calls & daily LLM budget gate (PKG-COST-001), fix paper_trading_days_count, and add security headers + /robots.txt + /llms.txt",
+      "finding_ids": ["FND-002", "FND-004", "FND-005", "FND-009"],
+      "files_owned": [
+        "firm/config.py",
+        "firm/storage/db.py",
+        "firm/ops/screen_queue.py",
+        "webapp/server.py",
+        "tests/test_firm_config.py",
+        "tests/test_webapp_routes.py"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
+      "implementation_steps": [
+        "Update paper_trading_days_count() in firm/config.py to count filled paper executions where row.get('mode') == 'paper' or 'paper_mode=paper' in str(row.get('message') or '').",
+        "Implement FirmDB.list_llm_calls(day=None, limit=500) in firm/storage/db.py so check_llm_budget() enforces daily spend against FIRM_CONFIG.llm_cost_cap_daily.",
+        "Enforce check_llm_budget() in /api/analyze, /api/firm/queue-screen, and queue_screener_finalists (returning HTTP 429 when daily cap is reached), and return FIRM_CONFIG.llm_cost_cap_daily in /api/firm/llm-cost.",
+        "Add HTTP security headers middleware, client-side Markdown sanitizer in _render_doc_html(), and /robots.txt + /llms.txt endpoints in webapp/server.py.",
+        "Add tests in tests/test_firm_config.py and tests/test_webapp_routes.py."
+      ],
+      "acceptance_criteria": [
+        "check_llm_budget() returns allowed=False when today's llm_call_log spend >= llm_cost_cap_daily.",
+        "/api/analyze returns HTTP 429 when daily LLM budget is exceeded.",
+        "paper_trading_days_count() increments when execute_market_order logs a filled paper trade.",
+        "HTTP responses carry X-Content-Type-Options: nosniff and /robots.txt + /llms.txt return 200."
+      ],
+      "verification_commands": [
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_firm_config.py C:/Users/cblac/TradingOrg/tests/test_webapp_routes.py C:/Users/cblac/TradingOrg/tests/test_analyze_model_verify.py -q"
+      ],
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- firm/config.py firm/storage/db.py firm/ops/screen_queue.py webapp/server.py tests/test_firm_config.py tests/test_webapp_routes.py",
+      "effort": "M",
+      "depends_on": ["REM-W0-EXEC", "REM-W0-RUNS"],
+      "recommended_tier": "Tier 1: Frontier Architect & Security Critic"
+    },
+    {
+      "id": "REM-W1-PIPELINE",
+      "wave": 1,
+      "priority": "P1",
+      "specialty": "frontend",
+      "title": "Make generate_pipeline.py repo-relative, align Monitoring kill-switch binding, add skip-links, and regenerate 8 pipeline pages",
+      "finding_ids": ["FND-006", "FND-007", "FND-008"],
+      "files_owned": [
+        "generate_pipeline.py",
+        "webapp/static/pipeline.html",
+        "webapp/static/pipeline/discovery.html",
+        "webapp/static/pipeline/analysis.html",
+        "webapp/static/pipeline/fusion.html",
+        "webapp/static/pipeline/execution.html",
+        "webapp/static/pipeline/monitoring.html",
+        "webapp/static/pipeline/reflection.html",
+        "webapp/static/pipeline/planning.html"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
+      "implementation_steps": [
+        "Replace hardcoded C:/Users/cblac/TradingOrg paths in generate_pipeline.py with Path(__file__).resolve().parent and remove unused MODULE-ARCHITECTURE.md read.",
+        "Update Monitoring kill-switch check to Boolean(ks.new_buy_blocked || ks.triggered || ks.blocked) and HTML-escape dynamic blocker strings.",
+        "Add .skip-link to main_html and detail_template, regenerate all 8 pipeline HTML files, and verify embedded scripts."
+      ],
+      "acceptance_criteria": [
+        "generate_pipeline.py contains zero hardcoded C:/Users paths and runs from any working directory.",
+        "Monitoring stage reflects ks.new_buy_blocked accurately.",
+        "All 8 generated pipeline pages pass test_webapp_routes.py and JS syntax check."
+      ],
+      "verification_commands": [
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe C:/Users/cblac/TradingOrg/generate_pipeline.py && C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_webapp_routes.py -q"
+      ],
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- generate_pipeline.py webapp/static/pipeline.html webapp/static/pipeline/",
+      "effort": "S",
+      "depends_on": ["REM-W0-EXEC"],
+      "recommended_tier": "Tier 2: Full-Stack & Product Builder"
+    },
+    {
+      "id": "REM-W2-UX",
+      "wave": 2,
+      "priority": "P2",
+      "specialty": "ux_a11y",
+      "title": "Add Groq ITPM-safe model preset, dark date-picker scheme, structured error alert banner, skip-link, and responsive table polish",
+      "finding_ids": ["FND-008", "FND-009", "FND-010"],
+      "files_owned": [
+        "webapp/model_presets.py",
+        "webapp/static/index.html",
+        "webapp/static/style.css"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
+      "implementation_steps": [
+        "Add groq_free_budget preset (llm_provider='groq', Market analyst only, max_debate_rounds=1, max_risk_rounds=1, max_recur_limit=220, max_context_tokens=8192) to webapp/model_presets.py.",
+        "Add <meta name='description'> and <a class='skip-link' href='#research-view'>Skip to main content</a> to webapp/static/index.html.",
+        "Update webapp/static/style.css with color-scheme: dark on inputs/selects, structured #run-error alert styling, paused/failed agent chip styles, .skip-link + :focus-visible outlines, and compact .firm-table spacing."
+      ],
+      "acceptance_criteria": [
+        "/api/config lists groq_free_budget in model_presets.",
+        "index.html includes meta description and .skip-link.",
+        "#trade-date has computed colorScheme 'dark' and #run-error renders as a bordered alert box."
+      ],
+      "verification_commands": [
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_webapp_routes.py -q"
+      ],
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- webapp/model_presets.py webapp/static/index.html webapp/static/style.css",
+      "effort": "S",
+      "depends_on": ["REM-W0-WEBSEC", "REM-W1-COST"],
+      "recommended_tier": "Tier 2: Full-Stack & Product Builder"
+    },
+    {
+      "id": "REM-W2-HYGIENE",
+      "wave": 2,
+      "priority": "P1",
+      "specialty": "infra_cost",
+      "title": "Zero ruff lint errors on firm/webapp/tests, timezone-aware UTC logging, CI extras, and updated HUMAN_TEST_GUIDE.md",
+      "finding_ids": ["FND-007"],
+      "files_owned": [
+        "firm/logging_setup.py",
+        "firm/backtest/__init__.py",
+        "firm/backtest/ablation_tracker.py",
+        "firm/learning/improvement_queue.py",
+        "webapp/llm_launch.py",
+        "webapp/llm_route_prep.py",
+        "webapp/llm_verify.py",
+        "webapp/model_resolution.py",
+        "tests/test_firm_integration.py",
+        "tests/test_firm_market_screener.py",
+        "tests/test_firm_screener.py",
+        "tests/test_llm_endpoint.py",
+        "tests/test_llm_launch.py",
+        "tests/test_model_resolution.py",
+        "pyproject.toml",
+        ".github/workflows/ci.yml",
+        "HUMAN_TEST_GUIDE.md"
+      ],
+      "must_not_change": ["tradingagents/", ".env"],
+      "implementation_steps": [
+        "Replace datetime.utcnow() with datetime.now(timezone.utc) in firm/logging_setup.py.",
+        "Clean all ruff lint issues across firm/, webapp/, generate_pipeline.py, and owned test files.",
+        "Update [tool.ruff] extend-exclude in pyproject.toml to ignore legacy root scratch scripts (.dump*.py, dump_errs.py, generate_pipeline_v2.py, generate_pipeline_v3.py, .intent-remediation, .project-finisher) without deleting files.",
+        "Update .github/workflows/ci.yml install step to .[dev,web,firm].",
+        "Update HUMAN_TEST_GUIDE.md with Groq 429 retry/resume & LLM cost cap verification steps."
+      ],
+      "acceptance_criteria": [
+        "ruff check firm webapp generate_pipeline.py exits 0.",
+        "All firm, webapp, and web pytest suites pass."
+      ],
+      "verification_commands": [
+        "C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m ruff check C:/Users/cblac/TradingOrg/firm C:/Users/cblac/TradingOrg/webapp C:/Users/cblac/TradingOrg/generate_pipeline.py && C:/Users/cblac/TradingOrg/.venv/Scripts/python.exe -m pytest C:/Users/cblac/TradingOrg/tests/test_firm_*.py C:/Users/cblac/TradingOrg/tests/test_killswitch.py C:/Users/cblac/TradingOrg/tests/test_webapp_routes.py C:/Users/cblac/TradingOrg/tests/test_web_*.py -q"
+      ],
+      "rollback_plan": "git -C C:/Users/cblac/TradingOrg checkout -- firm/logging_setup.py firm/backtest/ firm/learning/improvement_queue.py webapp/llm_launch.py webapp/llm_route_prep.py webapp/llm_verify.py webapp/model_resolution.py pyproject.toml .github/workflows/ci.yml HUMAN_TEST_GUIDE.md",
+      "effort": "S",
+      "depends_on": ["REM-W1-COST", "REM-W1-PIPELINE"],
+      "recommended_tier": "Tier 4: Fast Recon & Content Worker"
+    }
+  ]
+}

@@ -84,6 +84,18 @@ CREATE TABLE IF NOT EXISTS llm_call_log (
     cost_usd REAL NOT NULL DEFAULT 0.0,
     run_id TEXT
 );
+
+CREATE TABLE IF NOT EXISTS ablation_snapshots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    ticker TEXT NOT NULL,
+    quant_score REAL,
+    llm_score REAL,
+    fused_score REAL,
+    regime TEXT,
+    spy_return REAL,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -273,6 +285,21 @@ class FirmDB:
                 ),
             )
             return int(cur.lastrowid)
+
+    def list_llm_calls(self, day: str | None = None, limit: int = 500) -> list[dict]:
+        self.create_llm_call_log_table()
+        with self._conn() as conn:
+            if day:
+                rows = conn.execute(
+                    "SELECT * FROM llm_call_log WHERE date = ? ORDER BY id DESC LIMIT ?",
+                    (day, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM llm_call_log ORDER BY id DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+        return [dict(r) for r in rows]
 
     def create_ablation_snapshots_table(self) -> None:
         """Create ablation_snapshots table."""

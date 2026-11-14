@@ -6,6 +6,22 @@ LOCAL_LM_STUDIO_BACKEND_URL = "http://host.docker.internal:1234/v1"
 
 MODEL_PRESETS: list[dict] = [
     {
+        "id": "groq_free_budget",
+        "label": "Groq Free Budget - Market only (7K ITPM safe)",
+        "llm_provider": "groq",
+        "deep_think_llm": "qwen/qwen3.8-27b",
+        "quick_think_llm": "qwen/qwen3.8-27b",
+        "hint": (
+            "ITPM-safe mode for Groq free/on_demand (~7,000 input tokens/min): Market analyst only, "
+            "debate/risk rounds 1, compact tool snippets, and automatic sub-minute 429 retry."
+        ),
+        "analysts": ["market"],
+        "max_debate_rounds": 1,
+        "max_risk_rounds": 1,
+        "max_recur_limit": 500,
+        "max_context_tokens": 8192,
+    },
+    {
         "id": "openrouter_free_budget",
         "label": "OpenRouter Free Budget - Market only",
         "llm_provider": "openrouter",

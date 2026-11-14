@@ -1,0 +1,97 @@
+{
+  "p1_home_after": {
+    "title": "\ud83d\udc34 TradingAgents \u2014 Autonomous Trading Firm",
+    "presets": [
+      "groq_free_budget",
+      "openrouter_free_budget",
+      "openrouter_free_llama",
+      "openrouter_free_gemma",
+      "openrouter_free_qwen",
+      "hybrid_budget_mode",
+      "hybrid_local_quick_openrouter_deep",
+      "fast_local",
+      "balanced_gemma",
+      "custom"
+    ],
+    "skip_link": true,
+    "meta_desc": true,
+    "date_color_scheme": "dark",
+    "has_sanitize_html": true,
+    "xss_sanitized_ok": true,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/after-research-desktop.png"
+  },
+  "p1_jpm_after": {
+    "clicked_jpm": true,
+    "run_title": "JPM \u2014 2026-11-13",
+    "run_status": "paused",
+    "run_error": "RuntimeError: Groq rate limit reached (Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_[redacted]` service tier `on_demand` on input tokens per minute (ITPM). Groq free/on_demand tiers enforce tight per-minute input token caps (e.g. 7,000 ITPM on Qwen 27B). Use the 'Groq Free Budget - Market only' preset (debate/risk rounds = 1), wait ~10-15s and click Resume, or switch to OpenRouter / local LM Studio for multi-analyst queues.",
+    "error_border": "solid",
+    "resume_hidden": false,
+    "resume_hint": "Paused after a provider rate limit. Wait ~10-15s or switch presets/models, then click Resume. Provider retry window may be open now.",
+    "market_agent_chip": "paused",
+    "market_agent_class": "status-chip paused",
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/after-jpm-429-desktop.png"
+  },
+  "p2_firm_top_after": {
+    "regime": "Regime: choppy (\u00d70.5) \u2014 SPY near 20-SMA",
+    "auto_runs": "TICKER\tDATE\tSTATUS\tSOURCE\tACTION\nJPM\t2026-11-13\tpaused\tmanual_screen\tResume/View\nDIS\t2026-11-13\tpaused\tmanual_screen\tResume/View\nPG\t2026-11-13\tpaused\tmanual_screen\tResume/View\nHD\t2026-11-13\tpaused\tmanual_screen\tResume/View\nABT\t2026-11-13\tpaused\tmanual_screen\tResume/View",
+    "killswitch_text": "Status: ACTIVE\n\nDaily loss: 0.00% (limit: 3%)\n\nTriggered: No",
+    "llm_cost_text": "Today's spend: $0.0000 / $10.00 (0.0%)\n\nCalls: 2 \u00a0|\u00a0 Status: Under cap",
+    "db_stats_text": "TABLE\tROWS\nfused_signals\t18\nexecutions\t0\npositions\t0\nkill_switch_events\t0\nlessons\t19\nllm_call_log\t203\nablation_snapshots\t1",
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/after-firm-desktop.png"
+  },
+  "p2_firm_lower_after": {
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/after-firm-lower-desktop.png"
+  },
+  "p3_pipeline_after": {
+    "skip_link": true,
+    "stage_count": 7,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/after-pipeline-desktop.png"
+  },
+  "p3_execution_after": {
+    "status_badge": "Paper Ready",
+    "disabled_safety_controls": [
+      {
+        "key": "trading_mode",
+        "disabled": true
+      },
+      {
+        "key": "allow_live_auto_execute",
+        "disabled": true
+      },
+      {
+        "key": "min_paper_days",
+        "disabled": true
+      },
+      {
+        "key": "require_positive_ablation",
+        "disabled": true
+      }
+    ],
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/after-pipeline-execution-desktop.png"
+  },
+  "p4_mobile_research_after": {
+    "sw": 375,
+    "iw": 375,
+    "overflow": false,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/after-research-mobile.png"
+  },
+  "p4_mobile_firm_after": {
+    "sw": 375,
+    "iw": 375,
+    "overflow": false,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/after-firm-mobile.png"
+  },
+  "p4_mobile_pipeline_after": {
+    "sw": 375,
+    "iw": 375,
+    "overflow": false,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/after-pipeline-mobile.png"
+  },
+  "p4_mobile_docs_after": {
+    "sw": 375,
+    "iw": 375,
+    "overflow": false,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/after-docs-mobile.png"
+  }
+}

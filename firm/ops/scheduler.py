@@ -31,11 +31,15 @@ def job_premarket_scan() -> dict:
         notify_discord=True,
         source="premarket_screen",
     )
-    tickers = result["candidates"]
-    if tickers and not result["queued"]:
+    candidates = result["candidates"]
+    ticker_names = [
+        c["ticker"] if isinstance(c, dict) else str(c)
+        for c in candidates
+    ]
+    if ticker_names and not result["queued"]:
         notify(
             "Premarket Screen",
-            f"Top candidates (already queued): {', '.join(tickers)}",
+            f"Top candidates (already queued): {', '.join(ticker_names)}",
         )
     return result
 

@@ -42,10 +42,22 @@ def _regular_market_open(now: datetime | None = None) -> tuple[bool, str]:
     return True, "market_open"
 
 
+def _can_execute_allowed() -> tuple[bool, str]:
+    gate = FIRM_CONFIG.can_auto_execute()
+    if isinstance(gate, dict):
+        if not gate.get("allowed"):
+            return False, str(gate.get("reason") or "alpaca_not_configured_or_live_blocked")
+        return True, "allowed"
+    if not gate:
+        return False, "alpaca_not_configured_or_live_blocked"
+    return True, "allowed"
+
+
 def evaluate_execution(symbol: str, side: str) -> ExecutionDecision:
     """Gate automated orders on market window and spread."""
-    if not FIRM_CONFIG.can_auto_execute():
-        return ExecutionDecision(False, "alpaca_not_configured_or_live_blocked")
+    allowed_gate, gate_reason = _can_execute_allowed()
+    if not allowed_gate:
+        return ExecutionDecision(False, gate_reason)
 
     is_open, reason = _regular_market_open()
     if not is_open:

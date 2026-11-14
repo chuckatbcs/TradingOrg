@@ -2,11 +2,10 @@
 """Generate pipeline visualization pages — Impeccable Edition."""
 
 import json
-import os
+from pathlib import Path
 
-# Read module architecture for reference
-with open("C:/Users/cblac/TradingOrg/.project-finisher/MODULE-ARCHITECTURE.md", "r") as f:
-    arch = f.read()
+_ROOT = Path(__file__).resolve().parent
+_STATIC = _ROOT / "webapp" / "static"
 
 # ============================================================================
 # MAIN PIPELINE PAGE — Impeccable Edition
@@ -484,22 +483,27 @@ main_html = r'''<!DOCTYPE html>
         .live-indicator { display: inline-flex; align-items: center; gap: 6px; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--green); }
         .live-indicator::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green-glow); animation: live-pulse 1.5s ease-in-out infinite; }
         @keyframes live-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .skip-link { position: absolute; left: -9999px; top: 8px; z-index: 9999; background: var(--accent); color: #fff; padding: 8px 14px; border-radius: var(--radius-sm); font-weight: 600; text-decoration: none; }
+        .skip-link:focus { left: 16px; outline: none; box-shadow: var(--focus-ring); }
+        input, select, textarea { color-scheme: dark; }
     </style>
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <header class="header" role="banner">
         <div class="header-inner">
-            <a href="/static/pipeline.html" class="brand" aria-label="Trading Pipeline Home">
+            <a href="/pipeline" class="brand" aria-label="Trading Pipeline Home">
                 <div class="brand-mark">TA</div>
                 <div class="brand-text">
-                    <span class="brand-title">TradingAgents Pipeline</span>
-                    <span class="brand-subtitle">Autonomous Trade Flow</span>
+                    <span class="brand-title">TradingAgents</span>
+                    <span class="brand-subtitle">Autonomous Trading Firm</span>
                 </div>
             </a>
             <nav class="nav" aria-label="Main navigation">
                 <a href="/" class="nav-link">Research</a>
                 <a href="/firm" class="nav-link">Firm Dashboard</a>
-                <a href="/static/pipeline.html" class="nav-link active" aria-current="page">Pipeline</a>
+                <a href="/pipeline" class="nav-link active" aria-current="page">Pipeline</a>
+                <a href="/docs/MODELS.md" class="nav-link">Docs</a>
             </nav>
             <div class="header-actions">
                 <div class="status-indicator" id="systemStatus" role="status" aria-live="polite">
@@ -510,7 +514,7 @@ main_html = r'''<!DOCTYPE html>
         </div>
     </header>
 
-    <main class="main" role="main">
+    <main id="main-content" class="main" role="main">
         <div class="page-header">
             <h1 class="page-title">Autonomous Trade Pipeline</h1>
             <p class="page-subtitle">Visualize and control the 7-stage workflow from discovery through planning. Each stage links to detailed settings, live outputs, and execution controls.</p>
@@ -532,15 +536,15 @@ main_html = r'''<!DOCTYPE html>
                 name: 'Discovery',
                 icon: 'search',
                 desc: 'Technical screening (RSI, ADX, volume ratio) across watchlist or market universe to surface top candidates for analysis.',
-                route: '/pipeline/discovery.html',
+                route: '/pipeline/discovery',
                 status: 'idle',
                 metrics: [
-                    { label: 'Top N', value: 3 },
+                    { label: 'Top N', value: 5 },
                     { label: 'Universe', value: 'Watchlist' },
                     { label: 'Screener', value: 'Scoring' }
                 ],
                 settings: {
-                    top_n: 3, universe_mode: 'watchlist', market_screener_max: 200,
+                    top_n: 5, universe_mode: 'watchlist', market_screener_max: 200,
                     adx_min: 20, rsi_low: 30, rsi_high: 70, volume_ratio_min: 1.2
                 },
                 outputs: { last_run: null, candidates_found: 0, queue_length: 0 },
@@ -549,7 +553,7 @@ main_html = r'''<!DOCTYPE html>
             {
                 id: 'analysis', name: 'Analysis', icon: 'brain',
                 desc: 'Multi-agent LLM debate (Fundamentals, Sentiment, Technicals, News) → Bull/Bear → Research Manager → Trader → Risk Team.',
-                route: '/pipeline/analysis.html', status: 'idle',
+                route: '/pipeline/analysis', status: 'idle',
                 metrics: [ { label: 'Agents', value: 4 }, { label: 'Debate Time', value: '~10 min' }, { label: 'Output', value: 'BUY/HOLD/SELL' } ],
                 settings: { analysts: ['market','bull','bear','research'], debate_rounds: 3, temperature: 0.3, max_tokens: 4000 },
                 outputs: { last_run: null, consensus: null, confidence: null, report_path: null },
@@ -558,7 +562,7 @@ main_html = r'''<!DOCTYPE html>
             {
                 id: 'fusion', name: 'Fusion', icon: 'merge',
                 desc: 'Hybrid scoring combining quant gate (technical validation) + LLM gate (rating parsing) with configurable thresholds.',
-                route: '/pipeline/fusion.html', status: 'idle',
+                route: '/pipeline/fusion', status: 'idle',
                 metrics: [ { label: 'Entry Thresh', value: 0.5 }, { label: 'Quant Min', value: 60 }, { label: 'LLM Conf', value: 0.7 } ],
                 settings: { fusion_entry_threshold: 0.5, quant_min_score: 60, llm_high_confidence: 0.7, regime_filter: true },
                 outputs: { last_run: null, fused_score: null, fused_pass: false, quant_score: null, llm_rating: null },
@@ -567,7 +571,7 @@ main_html = r'''<!DOCTYPE html>
             {
                 id: 'execution', name: 'Execution', icon: 'send',
                 desc: 'ATR-based position sizing, paper/live order routing via Alpaca, guardrails: paper days ≥60, ablation positive, kill-switch clear.',
-                route: '/pipeline/execution.html', status: 'blocked',
+                route: '/pipeline/execution', status: 'blocked',
                 metrics: [ { label: 'Paper Days', value: 0 }, { label: 'Mode', value: 'Paper' }, { label: 'Max Pos', value: 15 } ],
                 settings: {
                     trading_mode: 'paper', allow_live_auto_execute: false, min_paper_days: 60,
@@ -587,7 +591,7 @@ main_html = r'''<!DOCTYPE html>
             {
                 id: 'monitoring', name: 'Monitoring', icon: 'activity',
                 desc: 'Position sync with Alpaca, real-time P&L tracking, sector limit enforcement, kill-switch monitoring (3% daily loss).',
-                route: '/pipeline/monitoring.html', status: 'idle',
+                route: '/pipeline/monitoring', status: 'idle',
                 metrics: [ { label: 'Sync Freq', value: '1 min' }, { label: 'Sectors', value: 'Max 3/sector' }, { label: 'Kill Switch', value: '3% DD' } ],
                 settings: { sync_frequency: 60, sector_limit: 3, daily_loss_limit_pct: 0.03, position_alert_threshold: 0.1 },
                 outputs: { positions_synced: 0, open_positions: 0, sector_exposure: {}, kill_switch_active: false },
@@ -596,7 +600,7 @@ main_html = r'''<!DOCTYPE html>
             {
                 id: 'reflection', name: 'Reflection', icon: 'refresh-cw',
                 desc: 'End-of-day regime review, ablation tracking (quant vs LLM performance), lesson injection into memory for next cycle.',
-                route: '/pipeline/reflection.html', status: 'idle',
+                route: '/pipeline/reflection', status: 'idle',
                 metrics: [ { label: 'Regime', value: 'Bear' }, { label: 'Lessons', value: 13 }, { label: 'Ablation', value: 'Weekly' } ],
                 settings: { review_schedule: '16:00', ablation_window_days: 7, lesson_retention_days: 90 },
                 outputs: { last_review: null, regime: 'bear', lessons_injected: 0, ablation_summary: null },
@@ -605,7 +609,7 @@ main_html = r'''<!DOCTYPE html>
             {
                 id: 'planning', name: 'Planning', icon: 'calendar',
                 desc: 'Scheduler jobs (pre-market 9AM, midday 12PM, close 4PM), notification routing (Discord/email), next cycle queue preparation.',
-                route: '/pipeline/planning.html', status: 'idle',
+                route: '/pipeline/planning', status: 'idle',
                 metrics: [ { label: 'Jobs', value: 3 }, { label: 'Scheduler', value: 'Disabled' }, { label: 'Next', value: 'Pre-market' } ],
                 settings: { scheduler_enabled: false, pre_market_time: '09:00', midday_time: '12:00', close_time: '16:00', notifications: { discord: true, email: false } },
                 outputs: { next_job: 'pre_market', jobs_registered: 3, queue_prepared: false },
@@ -633,6 +637,8 @@ main_html = r'''<!DOCTYPE html>
             success: { label: 'Complete', class: 'success', badge: 'success' }
         };
 
+        let summaryPaperState = { days: 0, minDays: 60, allowed: false, mode: 'PAPER' };
+
         function renderSummary() {
             const container = document.getElementById('summaryBar');
             const running = modules.filter(m => m.status === 'running').length;
@@ -657,10 +663,10 @@ main_html = r'''<!DOCTYPE html>
                     <span class="summary-value">${totalDecisions}</span>
                     <span class="summary-detail">Awaiting input</span>
                 </div>
-                <div class="summary-card">
+                <div class="summary-card ${summaryPaperState.allowed ? 'success' : ''}">
                     <span class="summary-label">Paper Days</span>
-                    <span class="summary-value" style="font-family: var(--font-mono);">0 / 60</span>
-                    <span class="summary-detail">Auto-execute locked</span>
+                    <span class="summary-value" style="font-family: var(--font-mono);">${summaryPaperState.days} / ${summaryPaperState.minDays}</span>
+                    <span class="summary-detail">${summaryPaperState.allowed ? summaryPaperState.mode + ' auto-exec ready' : 'Auto-execute locked'}</span>
                 </div>
             `;
         }
@@ -786,25 +792,129 @@ main_html = r'''<!DOCTYPE html>
             }, 3500);
         }
 
+        function bindStageCards() {
+            document.querySelectorAll('.stage-card').forEach(card => {
+                card.setAttribute('role', 'button');
+                card.setAttribute('tabindex', '0');
+            });
+        }
+
         renderSummary();
         renderPipeline();
         renderAlerts();
         updateSystemStatus();
+        bindStageCards();
+
+        async function hydrateLivePipeline() {
+            try {
+                const [cfgRes, regRes, schRes, ksRes, dbRes] = await Promise.all([
+                    fetch('/api/firm/config'),
+                    fetch('/api/firm/regime'),
+                    fetch('/api/firm/scheduler'),
+                    fetch('/api/firm/killswitch'),
+                    fetch('/api/firm/db-stats')
+                ]);
+                const cfg = cfgRes.ok ? await cfgRes.json() : null;
+                const reg = regRes.ok ? await regRes.json() : null;
+                const sch = schRes.ok ? await schRes.json() : null;
+                const ks = ksRes.ok ? await ksRes.json() : null;
+                const db = dbRes.ok ? await dbRes.json() : null;
+
+                const byId = Object.fromEntries(modules.map(m => [m.id, m]));
+                if (cfg) {
+                    if (byId.discovery) {
+                        byId.discovery.metrics = [
+                            { label: 'Top N', value: cfg.premarket_screen_top_n ?? 5 },
+                            { label: 'Universe', value: cfg.universe_mode || 'watchlist' },
+                            { label: 'Screener', value: (cfg.screener && cfg.screener.mode) || 'scoring' }
+                        ];
+                    }
+                    if (byId.fusion) {
+                        byId.fusion.metrics = [
+                            { label: 'Entry Thresh', value: cfg.fusion_entry_threshold ?? 0.5 },
+                            { label: 'Quant Min', value: cfg.quant_min_score ?? 60 },
+                            { label: 'Max Pos', value: cfg.max_positions ?? 15 }
+                        ];
+                    }
+                    if (byId.execution) {
+                        const modeLabel = (cfg.trading_mode || 'paper').toUpperCase();
+                        const allowed = Boolean(cfg.can_execute && cfg.can_execute.allowed);
+                        const paperDays = cfg.paper_trading_days ?? 0;
+                        const minDays = cfg.min_paper_days ?? 60;
+                        summaryPaperState = { days: paperDays, minDays: minDays, allowed: allowed, mode: modeLabel };
+                        byId.execution.status = allowed ? 'idle' : 'blocked';
+                        byId.execution.metrics = [
+                            { label: 'Mode', value: modeLabel },
+                            { label: 'Paper Exec', value: allowed ? 'Allowed' : 'Locked' },
+                            { label: 'Max Pos', value: cfg.max_positions ?? 15 }
+                        ];
+                        const liveBlockers = [];
+                        if (paperDays < minDays) {
+                            liveBlockers.push({ text: 'Paper trading days <strong>' + paperDays + ' &lt; ' + minDays + '</strong> required for auto-execute', code: 'insufficient_paper_days' });
+                        }
+                        if (cfg.require_positive_ablation && !cfg.ablation_positive) {
+                            liveBlockers.push({ text: 'Positive ablation review <strong>required</strong> before execution', code: 'ablation_required' });
+                        }
+                        if (!allowed && cfg.can_execute && cfg.can_execute.reason && liveBlockers.length === 0) {
+                            const safeReason = String(cfg.can_execute.reason).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                            liveBlockers.push({ text: 'Execution gate: <strong>' + safeReason + '</strong>', code: 'execution_gate' });
+                        }
+                        if (cfg.trading_mode === 'live' && !cfg.allow_live_auto_execute) {
+                            liveBlockers.push({ text: 'Live auto-execute <strong>disabled</strong> (FIRM_ALLOW_LIVE_AUTO_EXECUTE=false)', code: 'live_mode_not_allowed' });
+                        }
+                        byId.execution.blockers = liveBlockers;
+                    }
+                }
+                if (reg && byId.reflection) {
+                    const tables = (db && db.tables) || {};
+                    byId.reflection.metrics = [
+                        { label: 'Regime', value: (reg.label || 'unknown').toUpperCase() },
+                        { label: 'Lessons', value: tables.lessons ?? 0 },
+                        { label: 'Ablation', value: tables.ablation_snapshots ?? 0 }
+                    ];
+                }
+                if (ks && byId.monitoring) {
+                    const tables = (db && db.tables) || {};
+                    const active = Boolean(ks.new_buy_blocked || ks.triggered || ks.blocked);
+                    byId.monitoring.status = active ? 'blocked' : 'idle';
+                    byId.monitoring.metrics = [
+                        { label: 'Positions', value: tables.positions ?? 0 },
+                        { label: 'Kill Switch', value: active ? 'ACTIVE' : 'Clear' },
+                        { label: 'Events', value: tables.kill_switch_events ?? 0 }
+                    ];
+                }
+                if (sch && byId.planning) {
+                    const running = Boolean(sch.running);
+                    byId.planning.status = running ? 'running' : 'idle';
+                    byId.planning.metrics = [
+                        { label: 'Jobs', value: 3 },
+                        { label: 'Scheduler', value: running ? 'Running' : (sch.enabled ? 'Stopped' : 'Disabled') },
+                        { label: 'Next', value: 'Pre-market' }
+                    ];
+                    byId.planning.blockers = running ? [] : [
+                        { text: 'Scheduler <strong>' + (sch.enabled ? 'stopped' : 'disabled') + '</strong> — no automated daily runs', code: 'scheduler_disabled' }
+                    ];
+                }
+
+                renderSummary();
+                renderPipeline();
+                renderAlerts();
+                updateSystemStatus();
+                bindStageCards();
+            } catch (_) {
+                // Keep static fallback snapshot if backend is offline
+            }
+        }
+        hydrateLivePipeline();
 
         // Keyboard navigation
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
                 const focused = document.activeElement;
-                if (focused.classList.contains('stage-card')) {
+                if (focused && focused.classList.contains('stage-card')) {
                     e.preventDefault(); focused.click();
                 }
             }
-        });
-
-        // ARIA for stage cards
-        document.querySelectorAll('.stage-card').forEach(card => {
-            card.setAttribute('role', 'button');
-            card.setAttribute('tabindex', '0');
         });
 
         // Expose for detail pages
@@ -813,7 +923,8 @@ main_html = r'''<!DOCTYPE html>
 </body>
 </html>'''
 
-with open("C:/Users/cblac/TradingOrg/webapp/static/pipeline.html", "w") as f:
+_STATIC.mkdir(parents=True, exist_ok=True)
+with open(_STATIC / "pipeline.html", "w", encoding="utf-8") as f:
     f.write(main_html)
 
 print("Main pipeline page written")
@@ -1013,27 +1124,32 @@ detail_template = r'''<!DOCTYPE html>
         @keyframes toast-out {{ from {{ opacity: 1; transform: translateX(0); }} to {{ opacity: 0; transform: translateX(100px); }} }}
 
         @media (prefers-reduced-motion: reduce) {{ *, *::before, *::after {{ animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }} }}
+        .skip-link {{ position: absolute; left: -9999px; top: 8px; z-index: 9999; background: var(--accent); color: #fff; padding: 8px 14px; border-radius: var(--radius-sm); font-weight: 600; text-decoration: none; }}
+        .skip-link:focus {{ left: 16px; outline: none; box-shadow: var(--focus-ring); }}
+        input, select, textarea {{ color-scheme: dark; }}
     </style>
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <header class="header" role="banner">
         <div class="header-inner">
-            <a href="/static/pipeline.html" class="brand" aria-label="Back to Pipeline Overview">
+            <a href="/pipeline" class="brand" aria-label="Back to Pipeline Overview">
                 <div class="brand-mark">TA</div>
                 <div class="brand-text">
-                    <span class="brand-title">TradingAgents Pipeline</span>
-                    <span class="brand-subtitle">Autonomous Trade Flow</span>
+                    <span class="brand-title">TradingAgents</span>
+                    <span class="brand-subtitle">Autonomous Trading Firm</span>
                 </div>
             </a>
             <nav class="nav" aria-label="Main navigation">
                 <a href="/" class="nav-link">Research</a>
                 <a href="/firm" class="nav-link">Firm Dashboard</a>
-                <a href="/static/pipeline.html" class="nav-link active" aria-current="page">Pipeline</a>
+                <a href="/pipeline" class="nav-link active" aria-current="page">Pipeline</a>
+                <a href="/docs/MODELS.md" class="nav-link">Docs</a>
             </nav>
         </div>
     </header>
 
-    <main class="main" role="main">
+    <main id="main-content" class="main" role="main">
         <div class="page-header">
             <div class="page-title-row">
                 <div class="page-icon">{icon}</div>
@@ -1042,7 +1158,7 @@ detail_template = r'''<!DOCTYPE html>
                     <p class="page-subtitle">{desc}</p>
                 </div>
             </div>
-            <a href="/static/pipeline.html" class="back-btn">
+            <a href="/pipeline" class="back-btn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><polyline points="12 19 5 12 12 5"></polyline></svg>
                 Back to Pipeline
             </a>
@@ -1072,6 +1188,7 @@ detail_template = r'''<!DOCTYPE html>
                         <div class="output-grid" id="outputsGrid">
                             {outputs_html}
                         </div>
+                        {action_html}
                     </div>
                 </section>
 
@@ -1079,7 +1196,7 @@ detail_template = r'''<!DOCTYPE html>
                     <div class="panel">
                         <h2 class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> Module Info</h2>
                         <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <div class="info-row"><span class="info-label">Status</span><span class="status-badge {status_class}">{status_label}</span></div>
+                            <div class="info-row"><span class="info-label">Status</span><span id="moduleStatusBadge" class="status-badge {status_class}">{status_label}</span></div>
                             <div class="info-row"><span class="info-label">Route</span><code class="info-value" style="font-size: 0.75rem; background: var(--bg); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);">{route}</code></div>
                             <div class="info-row"><span class="info-label">Backend Module</span><code class="info-value" style="font-size: 0.75rem; background: var(--bg); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);">{backend_module}</code></div>
                             <div class="info-row"><span class="info-label">Config Source</span><code class="info-value" style="font-size: 0.75rem; background: var(--bg); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);">firm/config.py + .env</code></div>
@@ -1097,10 +1214,39 @@ detail_template = r'''<!DOCTYPE html>
         const defaultSettings = {settings_json};
         let currentSettings = Object.assign({}, defaultSettings);
 
-        // Deep merge utility - fixes the shallow merge bug
+        const KEY_TO_BACKEND = {{
+            top_n: 'premarket_screen_top_n',
+            universe_mode: 'universe_mode',
+            market_screener_max: 'market_screener_max',
+            adx_min: 'screener_adx_min',
+            rsi_low: 'screener_rsi_low',
+            rsi_high: 'screener_rsi_high',
+            volume_ratio_min: 'screener_volume_ratio_min',
+            fusion_entry_threshold: 'fusion_entry_threshold',
+            quant_min_score: 'quant_min_score',
+            risk_per_trade: 'risk_per_trade',
+            max_position_pct: 'max_position_pct',
+            max_positions: 'max_positions',
+            daily_loss_limit_pct: 'daily_loss_limit_pct'
+        }};
+
+        function extractSettingValue(entry) {{
+            if (entry && typeof entry === 'object' && !Array.isArray(entry)) {{
+                if ('value' in entry) return entry.value;
+                if ('checked' in entry) return Boolean(entry.checked);
+            }}
+            return entry;
+        }}
+
+        function isReadonlyKey(key) {{
+            return Boolean(defaultSettings[key] && defaultSettings[key].readonly);
+        }}
+
+        // Deep merge utility - fixes the shallow merge bug while preserving readonly safety locks
         function deepMerge(target, source) {{
             const result = Object.assign({}, target);
             for (const key of Object.keys(source)) {{
+                if (isReadonlyKey(key)) continue;
                 if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key]) &&
                     target[key] && typeof target[key] === 'object' && !Array.isArray(target[key])) {{
                     result[key] = deepMerge(target[key], source[key]);
@@ -1111,45 +1257,222 @@ detail_template = r'''<!DOCTYPE html>
             return result;
         }}
 
-        function loadSettings() {{
+        async function loadSettings() {{
             const saved = localStorage.getItem('pipeline_settings_' + moduleId);
             if (saved) {{
                 try {{ currentSettings = deepMerge(defaultSettings, JSON.parse(saved)); }} catch (e) {{}}
             }}
+            try {{
+                const res = await fetch('/api/firm/settings');
+                if (res.ok) {{
+                    const data = await res.json();
+                    const tunables = (data && data.settings) || {{}};
+                    const ro = (data && data.read_only) || {{}};
+                    Object.keys(defaultSettings).forEach(localKey => {{
+                        const backendKey = KEY_TO_BACKEND[localKey] || localKey;
+                        if (tunables[backendKey] && 'value' in tunables[backendKey]) {{
+                            currentSettings[localKey] = tunables[backendKey].value;
+                            const el = document.getElementById('setting_' + localKey);
+                            if (el && tunables[backendKey].editable === false) {{
+                                el.disabled = true;
+                                const grp = el.closest('.setting-group');
+                                const hintEl = grp ? grp.querySelector('.setting-hint') : null;
+                                if (hintEl && tunables[backendKey].env_key && !hintEl.dataset.envLocked) {{
+                                    hintEl.dataset.envLocked = '1';
+                                    hintEl.innerHTML += ' <span style="color:#fbbf24;font-weight:500;">· Locked by ' + tunables[backendKey].env_key + ' in .env</span>';
+                                }}
+                            }}
+                        }} else if (ro[backendKey] && 'value' in ro[backendKey]) {{
+                            currentSettings[localKey] = ro[backendKey].value;
+                        }}
+                    }});
+                }}
+            }} catch (_) {{}}
             renderSettings();
+            hydrateDetailOutputs();
         }}
 
         function renderSettings() {{
             Object.keys(currentSettings).forEach(key => {{
                 const el = document.getElementById('setting_' + key);
                 if (el) {{
-                    const val = (currentSettings[key] && typeof currentSettings[key] === 'object' && 'value' in currentSettings[key])
-                        ? currentSettings[key].value : currentSettings[key];
-                    if (el.type === 'checkbox') {{ el.checked = val; }}
+                    const val = extractSettingValue(currentSettings[key]);
+                    if (el.type === 'checkbox') {{ el.checked = Boolean(val); }}
                     else {{ el.value = val; }}
+                    if (isReadonlyKey(key)) {{ el.disabled = true; }}
                 }}
             }});
         }}
 
-        function saveSettings() {{
+        async function saveSettings() {{
+            const backendPatch = {{}};
             Object.keys(currentSettings).forEach(key => {{
+                if (isReadonlyKey(key)) return;
                 const el = document.getElementById('setting_' + key);
-                if (el) {{
-                    if (el.type === 'checkbox') {{ currentSettings[key] = el.checked; }}
-                    else if (el.tagName === 'SELECT') {{ currentSettings[key] = el.value; }}
-                    else if (el.type === 'number') {{ currentSettings[key] = parseFloat(el.value) || 0; }}
-                    else {{ currentSettings[key] = el.value; }}
+                if (el && !el.disabled) {{
+                    let val;
+                    if (el.type === 'checkbox') {{ val = el.checked; }}
+                    else if (el.tagName === 'SELECT') {{ val = el.value; }}
+                    else if (el.type === 'number') {{ val = parseFloat(el.value); if (Number.isNaN(val)) val = 0; }}
+                    else {{ val = el.value; }}
+                    currentSettings[key] = val;
+                    if (KEY_TO_BACKEND[key]) {{
+                        backendPatch[KEY_TO_BACKEND[key]] = val;
+                    }}
                 }}
             }});
-            localStorage.setItem('pipeline_settings_' + moduleId, JSON.stringify(currentSettings));
-            showToast('Settings saved to browser storage', 'success');
+            const localCopy = {{}};
+            Object.keys(currentSettings).forEach(k => {{
+                if (!isReadonlyKey(k)) localCopy[k] = extractSettingValue(currentSettings[k]);
+            }});
+            localStorage.setItem('pipeline_settings_' + moduleId, JSON.stringify(localCopy));
+
+            if (Object.keys(backendPatch).length > 0) {{
+                try {{
+                    const res = await fetch('/api/firm/settings', {{
+                        method: 'PATCH',
+                        headers: {{ 'Content-Type': 'application/json' }},
+                        body: JSON.stringify({{ settings: backendPatch }})
+                    }});
+                    if (!res.ok) {{
+                        const err = await res.json().catch(() => ({{}}));
+                        showToast(err.detail || 'Validation error saving backend settings', 'error');
+                        return;
+                    }}
+                    showToast('Settings saved to firm config', 'success');
+                    return;
+                }} catch (_) {{}}
+            }}
+            showToast('Settings saved locally', 'success');
         }}
 
-        function resetSettings() {{
+        async function resetSettings() {{
             currentSettings = Object.assign({}, defaultSettings);
-            renderSettings();
             localStorage.removeItem('pipeline_settings_' + moduleId);
+            const defaultPatch = {{}};
+            Object.keys(defaultSettings).forEach(key => {{
+                if (!isReadonlyKey(key) && KEY_TO_BACKEND[key]) {{
+                    defaultPatch[KEY_TO_BACKEND[key]] = extractSettingValue(defaultSettings[key]);
+                }}
+            }});
+            if (Object.keys(defaultPatch).length > 0) {{
+                try {{
+                    await fetch('/api/firm/settings', {{
+                        method: 'PATCH',
+                        headers: {{ 'Content-Type': 'application/json' }},
+                        body: JSON.stringify({{ settings: defaultPatch }})
+                    }});
+                }} catch (_) {{}}
+            }}
+            renderSettings();
             showToast('Settings reset to defaults', 'warning');
+        }}
+
+        async function hydrateDetailOutputs() {{
+            try {{
+                const [cfgRes, regRes, schRes, ksRes, dbRes] = await Promise.all([
+                    fetch('/api/firm/config'),
+                    fetch('/api/firm/regime'),
+                    fetch('/api/firm/scheduler'),
+                    fetch('/api/firm/killswitch'),
+                    fetch('/api/firm/db-stats')
+                ]);
+                const cfg = cfgRes.ok ? await cfgRes.json() : null;
+                const reg = regRes.ok ? await regRes.json() : null;
+                const sch = schRes.ok ? await schRes.json() : null;
+                const ks = ksRes.ok ? await ksRes.json() : null;
+                const db = dbRes.ok ? await dbRes.json() : null;
+                const tables = (db && db.tables) || {{}};
+                const updates = {{}};
+                const badge = document.getElementById('moduleStatusBadge');
+                if (moduleId === 'execution' && cfg) {{
+                    const allowed = Boolean(cfg.can_execute && cfg.can_execute.allowed);
+                    if (badge) {{
+                        badge.className = 'status-badge ' + (allowed ? 'idle' : 'blocked');
+                        badge.textContent = allowed ? 'Paper Ready' : 'Blocked';
+                    }}
+                    const blockersSec = document.getElementById('blockersSection');
+                    if (blockersSec && allowed) {{
+                        blockersSec.style.display = 'none';
+                    }}
+                    currentSettings.trading_mode = cfg.trading_mode || 'paper';
+                    currentSettings.allow_live_auto_execute = Boolean(cfg.allow_live_auto_execute);
+                    currentSettings.min_paper_days = cfg.min_paper_days ?? 60;
+                    currentSettings.require_positive_ablation = Boolean(cfg.require_positive_ablation);
+                    renderSettings();
+                }} else if (moduleId === 'reflection') {{
+                    if (reg && reg.label) updates['Current Regime'] = reg.label;
+                    if ('lessons' in tables) updates['Lessons Injected'] = String(tables.lessons);
+                    if ('ablation_snapshots' in tables) updates['Ablation Summary'] = tables.ablation_snapshots + ' snapshots';
+                }} else if (moduleId === 'monitoring') {{
+                    if ('positions' in tables) {{
+                        updates['Positions Synced'] = String(tables.positions);
+                        updates['Open Positions'] = String(tables.positions);
+                    }}
+                    if (ks) updates['Kill Switch Active'] = (ks.new_buy_blocked || ks.triggered || ks.blocked) ? 'Yes' : 'No';
+                }} else if (moduleId === 'planning' && sch) {{
+                    updates['Scheduler Status'] = sch.running ? 'Running' : (sch.enabled ? 'Stopped' : 'Disabled');
+                    if (badge) {{
+                        badge.className = 'status-badge ' + (sch.running ? 'running' : 'idle');
+                        badge.textContent = sch.running ? 'Running' : 'Idle';
+                    }}
+                }}
+                document.querySelectorAll('#outputsGrid .output-item').forEach(item => {{
+                    const lbl = item.querySelector('.output-label');
+                    const valEl = item.querySelector('.output-value');
+                    if (lbl && valEl && lbl.textContent in updates) {{
+                        valEl.textContent = updates[lbl.textContent];
+                        valEl.classList.remove('empty');
+                    }}
+                }});
+            }} catch (_) {{}}
+        }}
+
+        async function runStageAction(action) {{
+            try {{
+                if (action === 'screen') {{
+                    showToast('Running universe screen…', 'info');
+                    const res = await fetch('/api/firm/screen?top_n=' + encodeURIComponent(currentSettings.top_n || 5));
+                    if (!res.ok) throw new Error('Screen failed');
+                    const data = await res.json();
+                    const cands = data.candidates || [];
+                    const updates = {{
+                        'Last Run': new Date().toLocaleTimeString(),
+                        'Candidates Found': String(data.passing_count ?? cands.length),
+                        'Top Ticker': cands[0] ? cands[0].ticker + ' (' + cands[0].score + ')' : '—'
+                    }};
+                    document.querySelectorAll('#outputsGrid .output-item').forEach(item => {{
+                        const lbl = item.querySelector('.output-label');
+                        const valEl = item.querySelector('.output-value');
+                        if (lbl && valEl && lbl.textContent in updates) {{
+                            valEl.textContent = updates[lbl.textContent];
+                            valEl.classList.remove('empty');
+                        }}
+                    }});
+                    showToast('Screened ' + (data.total_screened ?? cands.length) + ' symbols', 'success');
+                }} else if (action === 'sync') {{
+                    showToast('Syncing paper positions…', 'info');
+                    const res = await fetch('/api/firm/sync', {{ method: 'POST' }});
+                    if (!res.ok) throw new Error('Sync failed');
+                    await hydrateDetailOutputs();
+                    showToast('Positions synced', 'success');
+                }} else if (action === 'review') {{
+                    showToast('Running regime review…', 'info');
+                    const res = await fetch('/api/firm/review', {{ method: 'POST' }});
+                    if (!res.ok) throw new Error('Regime review failed');
+                    const data = await res.json();
+                    await hydrateDetailOutputs();
+                    showToast('Regime ' + (data.regime || '').toUpperCase() + ' · ' + (data.lessons_injected ?? 0) + ' item(s) recorded', 'success');
+                }} else if (action === 'scheduler_start' || action === 'scheduler_stop') {{
+                    const ep = action === 'scheduler_start' ? '/api/firm/scheduler/start' : '/api/firm/scheduler/stop';
+                    const res = await fetch(ep, {{ method: 'POST' }});
+                    if (!res.ok) throw new Error('Scheduler call failed');
+                    await hydrateDetailOutputs();
+                    showToast(action === 'scheduler_start' ? 'Scheduler start requested' : 'Scheduler stopped', 'success');
+                }}
+            }} catch (e) {{
+                showToast(e.message || 'Action failed', 'error');
+            }}
         }}
 
         function showToast(message, type = 'info') {{
@@ -1168,7 +1491,7 @@ detail_template = r'''<!DOCTYPE html>
         // Auto-save on change (debounced)
         let saveTimer;
         document.addEventListener('change', (e) => {{
-            if (e.target.id && e.target.id.startsWith('setting_')) {{
+            if (e.target.id && e.target.id.startsWith('setting_') && !e.target.disabled) {{
                 clearTimeout(saveTimer);
                 saveTimer = setTimeout(saveSettings, 800);
             }}
@@ -1187,12 +1510,12 @@ module_configs = [
         'id': 'discovery', 'name': 'Discovery',
         'icon': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
         'desc': 'Technical screening (RSI, ADX, volume ratio) across watchlist or market universe to surface top candidates for analysis.',
-        'route': '/static/pipeline/discovery.html', 'backend_module': 'firm/universe/screener.py',
+        'route': '/pipeline/discovery', 'backend_module': 'firm/universe/screener.py',
         'status': 'idle', 'status_class': 'idle', 'status_label': 'Idle',
         'settings': {
-            'top_n': {'type': 'number', 'label': 'Top N Candidates', 'hint': 'Number of tickers to queue for analysis (1-50)', 'min': 1, 'max': 50, 'value': 3},
+            'top_n': {'type': 'number', 'label': 'Top N Candidates', 'hint': 'Number of tickers to queue for analysis (1-50)', 'min': 1, 'max': 50, 'value': 5},
             'universe_mode': {'type': 'select', 'label': 'Universe Mode', 'hint': 'Watchlist = curated ~50 tickers; Market = full screener', 'options': ['watchlist', 'market'], 'value': 'watchlist'},
-            'market_screener_max': {'type': 'number', 'label': 'Market Screener Max', 'hint': 'Max tickers to scan in market mode (50-5000)', 'min': 50, 'max': 5000, 'step': 50, 'value': 200},
+            'market_screener_max': {'type': 'number', 'label': 'Market Screener Max', 'hint': 'Max tickers to scan in market mode (10-200)', 'min': 10, 'max': 200, 'step': 10, 'value': 200},
             'adx_min': {'type': 'number', 'label': 'ADX Minimum', 'hint': 'Trend strength filter — higher = stronger trends (10-50)', 'min': 10, 'max': 50, 'step': 1, 'value': 20},
             'rsi_low': {'type': 'number', 'label': 'RSI Low Threshold', 'hint': 'Oversold level for mean reversion (10-40)', 'min': 10, 'max': 40, 'step': 1, 'value': 30},
             'rsi_high': {'type': 'number', 'label': 'RSI High Threshold', 'hint': 'Overbought level for mean reversion (60-90)', 'min': 60, 'max': 90, 'step': 1, 'value': 70},
@@ -1210,7 +1533,7 @@ module_configs = [
         'id': 'analysis', 'name': 'Analysis',
         'icon': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3V5a3 3 0 0 0-3-3h-4z"></path><path d="M8 14h8"></path><path d="M8 18h8"></path><path d="M8 10h8"></path></svg>',
         'desc': 'Multi-agent LLM debate: Fundamentals, Sentiment, Technicals, News → Bull/Bear → Research Manager → Trader → Risk Team.',
-        'route': '/static/pipeline/analysis.html', 'backend_module': 'tradingagents/graph/trading_graph.py',
+        'route': '/pipeline/analysis', 'backend_module': 'tradingagents/graph/trading_graph.py',
         'status': 'idle', 'status_class': 'idle', 'status_label': 'Idle',
         'settings': {
             'analysts': {'type': 'textarea', 'label': 'Active Analysts (one per line)', 'hint': 'Available: market, bull, bear, research, fundamentals, sentiment, technicals, news', 'value': 'market\nbull\nbear\nresearch'},
@@ -1230,7 +1553,7 @@ module_configs = [
         'id': 'fusion', 'name': 'Fusion',
         'icon': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4v16"></path><path d="M16 4v16"></path><path d="M12 4v16"></path><path d="M4 12h16"></path><path d="M4 16h16"></path><path d="M4 8h16"></path></svg>',
         'desc': 'Hybrid scoring combining quant gate (technical validation) + LLM gate (rating parsing) with configurable thresholds.',
-        'route': '/static/pipeline/fusion.html', 'backend_module': 'firm/signals/fusion.py',
+        'route': '/pipeline/fusion', 'backend_module': 'firm/signals/fusion.py',
         'status': 'idle', 'status_class': 'idle', 'status_label': 'Idle',
         'settings': {
             'fusion_entry_threshold': {'type': 'number', 'label': 'Fusion Entry Threshold', 'hint': 'Minimum combined score to pass (0-1)', 'min': 0, 'max': 1, 'step': 0.05, 'value': 0.5},
@@ -1251,13 +1574,13 @@ module_configs = [
         'id': 'execution', 'name': 'Execution',
         'icon': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>',
         'desc': 'ATR-based position sizing, paper/live order routing via Alpaca, guardrails: paper days ≥60, ablation positive, kill-switch clear.',
-        'route': '/static/pipeline/execution.html', 'backend_module': 'firm/execution/alpaca.py',
+        'route': '/pipeline/execution', 'backend_module': 'firm/execution/alpaca.py',
         'status': 'blocked', 'status_class': 'blocked', 'status_label': 'Blocked',
         'settings': {
-            'trading_mode': {'type': 'select', 'label': 'Trading Mode', 'hint': 'Paper = simulated; Live = real capital (requires all gates)', 'options': ['paper', 'live'], 'value': 'paper'},
-            'allow_live_auto_execute': {'type': 'checkbox', 'label': 'Allow Live Auto-Execute', 'hint': 'Master switch for automated live trading', 'checked': False},
-            'min_paper_days': {'type': 'number', 'label': 'Min Paper Trading Days', 'hint': 'Days of paper track record required (0-365)', 'min': 0, 'max': 365, 'value': 60},
-            'require_positive_ablation': {'type': 'checkbox', 'label': 'Require Positive Ablation', 'hint': 'Quant must beat LLM in review', 'checked': True},
+            'trading_mode': {'type': 'select', 'label': 'Trading Mode (env-locked)', 'hint': 'Set via FIRM_TRADING_MODE in .env — paper-only safety guardrail', 'options': ['paper', 'live'], 'value': 'paper', 'readonly': True},
+            'allow_live_auto_execute': {'type': 'checkbox', 'label': 'Allow Live Auto-Execute (env-locked)', 'hint': 'Set via FIRM_ALLOW_LIVE_AUTO_EXECUTE in .env — never editable from browser', 'checked': False, 'readonly': True},
+            'min_paper_days': {'type': 'number', 'label': 'Min Paper Trading Days (env-locked)', 'hint': 'Set via FIRM_MIN_PAPER_DAYS in .env (default 60)', 'min': 0, 'max': 365, 'value': 60, 'readonly': True},
+            'require_positive_ablation': {'type': 'checkbox', 'label': 'Require Positive Ablation (env-locked)', 'hint': 'Set via FIRM_REQUIRE_POSITIVE_ABLATION in .env', 'checked': True, 'readonly': True},
             'risk_per_trade': {'type': 'number', 'label': 'Risk Per Trade', 'hint': 'Fraction of equity at risk per position (0.1%-5%)', 'min': 0.001, 'max': 0.05, 'step': 0.001, 'value': 0.012},
             'max_position_pct': {'type': 'number', 'label': 'Max Position %', 'hint': 'Max single position as % of equity (1%-20%)', 'min': 0.01, 'max': 0.2, 'step': 0.005, 'value': 0.05},
             'max_positions': {'type': 'number', 'label': 'Max Positions', 'hint': 'Portfolio position cap (1-50)', 'min': 1, 'max': 50, 'value': 15},
@@ -1282,7 +1605,7 @@ module_configs = [
         'id': 'monitoring', 'name': 'Monitoring',
         'icon': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>',
         'desc': 'Position sync with Alpaca, real-time P&L tracking, sector limit enforcement, kill-switch monitoring (3% daily loss).',
-        'route': '/static/pipeline/monitoring.html', 'backend_module': 'firm/portfolio/sync.py',
+        'route': '/pipeline/monitoring', 'backend_module': 'firm/portfolio/sync.py',
         'status': 'idle', 'status_class': 'idle', 'status_label': 'Idle',
         'settings': {
             'sync_frequency': {'type': 'number', 'label': 'Sync Frequency (seconds)', 'hint': 'How often to sync positions from Alpaca (10-300)', 'min': 10, 'max': 300, 'step': 10, 'value': 60},
@@ -1302,7 +1625,7 @@ module_configs = [
         'id': 'reflection', 'name': 'Reflection',
         'icon': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><polyline points="23 20 23 14 17 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>',
         'desc': 'End-of-day regime review, ablation tracking (quant vs LLM performance), lesson injection into memory for next cycle.',
-        'route': '/static/pipeline/reflection.html', 'backend_module': 'firm/learning/reviewer.py',
+        'route': '/pipeline/reflection', 'backend_module': 'firm/learning/reviewer.py',
         'status': 'idle', 'status_class': 'idle', 'status_label': 'Idle',
         'settings': {
             'review_schedule': {'type': 'text', 'label': 'Review Schedule (ET)', 'hint': 'Time for daily review (e.g., 16:00)', 'value': '16:00'},
@@ -1321,10 +1644,10 @@ module_configs = [
         'id': 'planning', 'name': 'Planning',
         'icon': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
         'desc': 'Scheduler jobs (pre-market 9AM, midday 12PM, close 4PM), notification routing (Discord/email), next cycle queue preparation.',
-        'route': '/static/pipeline/planning.html', 'backend_module': 'firm/ops/scheduler.py',
+        'route': '/pipeline/planning', 'backend_module': 'firm/ops/scheduler.py',
         'status': 'idle', 'status_class': 'idle', 'status_label': 'Idle',
         'settings': {
-            'scheduler_enabled': {'type': 'checkbox', 'label': 'Scheduler Enabled', 'hint': 'Master toggle for automated daily loop', 'checked': False},
+            'scheduler_enabled': {'type': 'checkbox', 'label': 'Scheduler Enabled (env-locked)', 'hint': 'Set via FIRM_SCHEDULER_ENABLED in .env or use Start/Stop Scheduler action', 'checked': False, 'readonly': True},
             'pre_market_time': {'type': 'text', 'label': 'Pre-Market Time (ET)', 'hint': 'Screen universe → queue candidates', 'value': '09:00'},
             'midday_time': {'type': 'text', 'label': 'Midday Time (ET)', 'hint': 'Sync positions, check kill switch', 'value': '12:00'},
             'close_time': {'type': 'text', 'label': 'Close Time (ET)', 'hint': 'Regime review, inject lessons', 'value': '16:00'},
@@ -1346,14 +1669,15 @@ module_configs = [
     }
 ]
 
-detail_dir = "C:/Users/cblac/TradingOrg/webapp/static/pipeline"
-os.makedirs(detail_dir, exist_ok=True)
+detail_dir = _STATIC / "pipeline"
+detail_dir.mkdir(parents=True, exist_ok=True)
 
 for cfg in module_configs:
     # Build settings HTML
     settings_html_parts = []
     for key, s in cfg['settings'].items():
         default_val = s.get('value', s.get('checked', s.get('min', '')))
+        disabled_attr = ' disabled' if s.get('readonly') else ''
         if s['type'] == 'select':
             options_html = ''.join(f'<option value="{opt}"{" selected" if opt == default_val else ""}>{opt}</option>' for opt in s['options'])
             settings_html_parts.append('''
@@ -1362,8 +1686,8 @@ for cfg in module_configs:
                         <span class="setting-name">{label}</span>
                         <span class="setting-hint">{hint}</span>
                     </div>
-                    <select id="setting_{key}" class="input-row" style="width:100%;max-width:360px;">{options_html}</select>
-                </div>'''.format(key=key, label=s['label'], hint=s['hint'], options_html=options_html))
+                    <select id="setting_{key}" class="input-row" style="width:100%;max-width:360px;"{disabled_attr}>{options_html}</select>
+                </div>'''.format(key=key, label=s['label'], hint=s['hint'], options_html=options_html, disabled_attr=disabled_attr))
         elif s['type'] == 'checkbox':
             checked = ' checked' if s.get('checked', False) else ''
             settings_html_parts.append('''
@@ -1372,8 +1696,8 @@ for cfg in module_configs:
                         <span class="setting-name">{label}</span>
                         <span class="setting-hint">{hint}</span>
                     </div>
-                    <label class="toggle"><input type="checkbox" id="setting_{key}"{checked}><span class="toggle-slider"></span></label>
-                </div>'''.format(key=key, label=s['label'], hint=s['hint'], checked=checked))
+                    <label class="toggle"><input type="checkbox" id="setting_{key}"{checked}{disabled_attr}><span class="toggle-slider"></span></label>
+                </div>'''.format(key=key, label=s['label'], hint=s['hint'], checked=checked, disabled_attr=disabled_attr))
         elif s['type'] == 'textarea':
             settings_html_parts.append('''
                 <div class="setting-group">
@@ -1381,8 +1705,8 @@ for cfg in module_configs:
                         <span class="setting-name">{label}</span>
                         <span class="setting-hint">{hint}</span>
                     </div>
-                    <textarea id="setting_{key}" class="input-row" rows="5">{value}</textarea>
-                </div>'''.format(key=key, label=s['label'], hint=s['hint'], value=default_val))
+                    <textarea id="setting_{key}" class="input-row" rows="5"{disabled_attr}>{value}</textarea>
+                </div>'''.format(key=key, label=s['label'], hint=s['hint'], value=default_val, disabled_attr=disabled_attr))
         else:  # number or text
             step = f' step="{s.get("step", 1)}"' if s.get('step') else ''
             min_attr = f' min="{s.get("min", "")}"' if 'min' in s else ''
@@ -1394,8 +1718,8 @@ for cfg in module_configs:
                         <span class="setting-name">{label}</span>
                         <span class="setting-hint">{hint}</span>
                     </div>
-                    <input type="{input_type}" id="setting_{key}" value="{value}"{min_attr}{max_attr}{step} class="input-row">
-                </div>'''.format(key=key, label=s['label'], hint=s['hint'], value=default_val, input_type=input_type, min_attr=min_attr, max_attr=max_attr, step=step))
+                    <input type="{input_type}" id="setting_{key}" value="{value}"{min_attr}{max_attr}{step}{disabled_attr} class="input-row">
+                </div>'''.format(key=key, label=s['label'], hint=s['hint'], value=default_val, input_type=input_type, min_attr=min_attr, max_attr=max_attr, step=step, disabled_attr=disabled_attr))
 
     settings_html = ''.join(settings_html_parts)
 
@@ -1422,6 +1746,17 @@ for cfg in module_configs:
                 </div>'''.format(label=out['label'], value=val, val_class=val_class))
     outputs_html = ''.join(outputs_html_parts)
 
+    action_map = {
+        'discovery': '<div class="btn-row"><button class="btn btn-secondary" onclick="runStageAction(\'screen\')">Run Live Screen</button><a href="/firm" class="btn btn-secondary" style="text-decoration:none;">Open Screener Table</a></div>',
+        'analysis': '<div class="btn-row"><a href="/" class="btn btn-primary" style="text-decoration:none;">Launch Research Run</a></div>',
+        'fusion': '<div class="btn-row"><a href="/firm" class="btn btn-secondary" style="text-decoration:none;">Inspect Fused Signals</a></div>',
+        'execution': '<div class="btn-row"><a href="/firm" class="btn btn-secondary" style="text-decoration:none;">Open Paper Execution</a></div>',
+        'monitoring': '<div class="btn-row"><button class="btn btn-secondary" onclick="runStageAction(\'sync\')">Sync Positions Now</button><a href="/firm" class="btn btn-secondary" style="text-decoration:none;">View Portfolio</a></div>',
+        'reflection': '<div class="btn-row"><button class="btn btn-secondary" onclick="runStageAction(\'review\')">Run Regime Review</button><a href="/firm" class="btn btn-secondary" style="text-decoration:none;">View Lessons</a></div>',
+        'planning': '<div class="btn-row"><button class="btn btn-secondary" onclick="runStageAction(\'scheduler_start\')">Start Scheduler</button><button class="btn btn-secondary" onclick="runStageAction(\'scheduler_stop\')">Stop Scheduler</button></div>',
+    }
+    action_html = action_map.get(cfg['id'], '')
+
     # Build blockers HTML
     blockers_html = ''
     if cfg['blockers']:
@@ -1434,7 +1769,7 @@ for cfg in module_configs:
                 </div>
             </div>'''.format(title=b['title'], desc=b['desc'], code=b['code']) for b in cfg['blockers'])
         blockers_html = '''
-        <section class="section">
+        <section class="section" id="blockersSection">
             <div class="panel" style="border-color: rgba(239,68,68,0.3);">
                 <h2 class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg> Blockers ({count})</h2>
                 <div class="blocker-list">{items}</div>
@@ -1462,9 +1797,9 @@ for cfg in module_configs:
 
     # Render detail page — template is .format()-style ({{ }} escapes), so collapse
     # double braces first, then substitute single-brace placeholders.
-    page_html = detail_template.replace('{{', '{').replace('}}', '}').replace('{id}', cfg['id']).replace('{name}', cfg['name']).replace('{icon}', cfg['icon']).replace('{desc}', cfg['desc']).replace('{route}', cfg['route']).replace('{backend_module}', cfg['backend_module']).replace('{status}', cfg['status']).replace('{status_class}', cfg['status_class']).replace('{status_label}', cfg['status_label']).replace('{settings_html}', settings_html).replace('{outputs_html}', outputs_html).replace('{blockers_html}', blockers_html).replace('{decisions_html}', decisions_html).replace('{settings_json}', json.dumps(cfg['settings']))
+    page_html = detail_template.replace('{{', '{').replace('}}', '}').replace('{id}', cfg['id']).replace('{name}', cfg['name']).replace('{icon}', cfg['icon']).replace('{desc}', cfg['desc']).replace('{route}', cfg['route']).replace('{backend_module}', cfg['backend_module']).replace('{status}', cfg['status']).replace('{status_class}', cfg['status_class']).replace('{status_label}', cfg['status_label']).replace('{settings_html}', settings_html).replace('{outputs_html}', outputs_html).replace('{action_html}', action_html).replace('{blockers_html}', blockers_html).replace('{decisions_html}', decisions_html).replace('{settings_json}', json.dumps(cfg['settings']))
 
-    with open(f"{detail_dir}/{cfg['id']}.html", "w") as f:
+    with open(detail_dir / f"{cfg['id']}.html", "w", encoding="utf-8") as f:
         f.write(page_html)
 
 print(f"Created {len(module_configs)} detail pages in {detail_dir}")

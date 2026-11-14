@@ -51,8 +51,95 @@ async function fetchJSON(url, opts) {
   return resp.json();
 }
 
+const PROVIDER_DEFAULTS = {
+  groq: {
+    backend_url: "https://api.groq.com/openai/v1",
+    deep_models: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen/qwen3.8-27b", "mixtral-8x7b-32768", "gemma2-9b-it"],
+    quick_models: ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "gemma2-9b-it"],
+    default_deep: "llama-3.3-70b-versatile",
+    default_quick: "llama-3.1-8b-instant",
+  },
+  openrouter: {
+    backend_url: "https://openrouter.ai/api/v1",
+    deep_models: ["google/gemma-4-26b-a4b-it:free", "meta-llama/llama-3.3-70b-instruct:free", "qwen/qwen-2.5-72b-instruct", "anthropic/claude-3.5-sonnet", "openai/gpt-4o-mini"],
+    quick_models: ["google/gemma-4-26b-a4b-it:free", "meta-llama/llama-3.3-70b-instruct:free", "cohere/north-mini-code:free"],
+    default_deep: "google/gemma-4-26b-a4b-it:free",
+    default_quick: "google/gemma-4-26b-a4b-it:free",
+  },
+  openai: {
+    backend_url: "https://api.openai.com/v1",
+    deep_models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1", "o3-mini", "gpt-5.5"],
+    quick_models: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-5.4-mini"],
+    default_deep: "gpt-4o-mini",
+    default_quick: "gpt-4o-mini",
+  },
+  anthropic: {
+    backend_url: "",
+    deep_models: ["claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022", "claude-sonnet-4-6", "claude-opus-4-8"],
+    quick_models: ["claude-3-5-haiku-20241022", "claude-sonnet-4-6"],
+    default_deep: "claude-3-5-sonnet-20241022",
+    default_quick: "claude-3-5-haiku-20241022",
+  },
+  google: {
+    backend_url: "",
+    deep_models: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-1.5-flash", "gemini-1.5-pro"],
+    quick_models: ["gemini-2.5-flash", "gemini-1.5-flash"],
+    default_deep: "gemini-2.5-flash",
+    default_quick: "gemini-2.5-flash",
+  },
+  deepseek: {
+    backend_url: "https://api.deepseek.com",
+    deep_models: ["deepseek-chat", "deepseek-reasoner", "deepseek-v4-flash", "deepseek-v4-pro"],
+    quick_models: ["deepseek-chat", "deepseek-v4-flash"],
+    default_deep: "deepseek-chat",
+    default_quick: "deepseek-chat",
+  },
+  xai: {
+    backend_url: "https://api.x.ai/v1",
+    deep_models: ["grok-2", "grok-4.3", "grok-beta"],
+    quick_models: ["grok-2", "grok-4.3"],
+    default_deep: "grok-2",
+    default_quick: "grok-2",
+  },
+  ollama: {
+    backend_url: "http://localhost:11434/v1",
+    deep_models: ["llama3.3", "qwen2.5:32b", "qwen3:latest", "mistral"],
+    quick_models: ["llama3.3", "qwen3:latest", "mistral"],
+    default_deep: "llama3.3",
+    default_quick: "llama3.3",
+  },
+  openai_compatible: {
+    backend_url: "http://localhost:1234/v1",
+    deep_models: ["qwen/qwen3-4b-2507", "google/gemma-4-e4b", "local-model"],
+    quick_models: ["qwen/qwen3-4b-2507", "google/gemma-4-e4b"],
+    default_deep: "qwen/qwen3-4b-2507",
+    default_quick: "qwen/qwen3-4b-2507",
+  },
+};
+
 function fillModelSelect(sel, models, def) {
   if (!sel) return;
+  if (sel.tagName === "INPUT") {
+    const listId = sel.getAttribute("list");
+    const datalist = listId ? document.getElementById(listId) : null;
+    if (datalist) {
+      datalist.innerHTML = "";
+      const set = new Set();
+      if (def) set.add(def);
+      for (const m of (models || [])) {
+        if (m) set.add(typeof m === "string" ? m : m.id || m.value);
+      }
+      for (const val of set) {
+        const o = document.createElement("option");
+        o.value = val;
+        datalist.appendChild(o);
+      }
+    }
+    if (def && !sel.value) {
+      sel.value = def;
+    }
+    return;
+  }
   sel.innerHTML = "";
   const opts = models.length ? models : (def ? [def] : []);
   if (!opts.length) {
@@ -73,6 +160,10 @@ function fillModelSelect(sel, models, def) {
 
 function selectOption(sel, value) {
   if (!sel || !value) return;
+  if (sel.tagName === "INPUT") {
+    sel.value = value;
+    return;
+  }
   for (const o of sel.options) {
     if (o.value === value) {
       o.selected = true;
@@ -106,9 +197,16 @@ function applyModelPreset(preset, cfg) {
   if (hint) hint.textContent = preset.hint || "";
   const presetProvider = preset.llm_provider || cfg?.llm_provider || activeLlmProvider;
   activeLlmProvider = presetProvider || null;
+  const provSel = $("llm-provider");
+  if (provSel && presetProvider && provSel.value !== presetProvider) {
+    provSel.value = presetProvider;
+  }
   activeBackendUrl = Object.prototype.hasOwnProperty.call(preset, "backend_url")
     ? preset.backend_url
     : (cfg?.backend_url || null);
+  if ($("backend-url") && activeBackendUrl !== undefined) {
+    $("backend-url").value = activeBackendUrl || "";
+  }
   activeQuickProvider =
     preset.quick_provider ||
     (presetProvider === "hybrid" ? cfg?.quick_provider : presetProvider) ||
@@ -152,6 +250,111 @@ function applyModelPreset(preset, cfg) {
   updateQueueModelSummary();
 }
 
+function applyProviderSelection(providerId, { skipModels = false } = {}) {
+  const p = PROVIDER_DEFAULTS[providerId];
+  activeLlmProvider = providerId;
+  const backendUrlInput = $("backend-url");
+  if (backendUrlInput) {
+    if (p && p.backend_url !== undefined) {
+      // The server's configured endpoint wins for the generic
+      // OpenAI-compatible provider, so a self-hosted gateway (OmniRoute,
+      // LM Studio, vLLM) set in .env is not overwritten by the UI default.
+      const url =
+        providerId === "openai_compatible" && appConfig?.backend_url
+          ? appConfig.backend_url
+          : p.backend_url;
+      backendUrlInput.value = url;
+      activeBackendUrl = url;
+    } else if (providerId !== "openai_compatible") {
+      backendUrlInput.value = "";
+      activeBackendUrl = null;
+    }
+  }
+
+  // Show custom provider name field only for openai_compatible
+  const customNameLabel = $("custom-provider-name-label");
+  const customNameHint = $("custom-provider-name-hint");
+  const customNameInput = $("custom-provider-name");
+  if (providerId === "openai_compatible") {
+    if (customNameLabel) customNameLabel.style.display = "block";
+    if (customNameHint) customNameHint.style.display = "block";
+    // Load saved custom name (server value wins over localStorage)
+    if (customNameInput) {
+      const savedName =
+        (window.__providerCustomName && window.__providerCustomName.trim()) ||
+        (() => {
+          try {
+            return JSON.parse(localStorage.getItem("tradingagents_llm_prefs") || "{}")
+              .custom_provider_name || "";
+          } catch (_) {
+            return "";
+          }
+        })();
+      if (savedName) customNameInput.value = savedName;
+    }
+  } else {
+    if (customNameLabel) customNameLabel.style.display = "none";
+    if (customNameHint) customNameHint.style.display = "none";
+  }
+  syncCustomProviderLabel();
+
+  if (!skipModels && p) {
+    fillModelSelect($("deep-model"), p.deep_models, p.default_deep);
+    fillModelSelect($("quick-model"), p.quick_models, p.default_quick);
+  }
+
+  updateLocalBackendWarning();
+  updateModelToolWarning();
+  updateOpenRouterFreeWarning();
+  updateQueueModelSummary();
+  updateVerifyGating();
+
+  if (appConfig) {
+    checkLlmHealth(appConfig);
+    loadModels(appConfig);
+  }
+}
+
+function syncCustomProviderLabel() {
+  const sel = $("llm-provider");
+  if (!sel) return;
+  const opt = sel.querySelector('option[value="openai_compatible"]');
+  if (!opt) return;
+  const name = ($("custom-provider-name")?.value || "").trim();
+  opt.textContent = name
+    ? `${name} (OpenAI-Compatible)`
+    : "Custom OpenAI-Compatible (LM Studio, vLLM, Relay)";
+}
+
+async function loadProviderCustomName() {
+  try {
+    const res = await fetchJSON("/api/providers");
+    const custom = (res.providers || []).find((p) => p.id === "openai_compatible");
+    if (custom && custom.custom_provider_name) {
+      window.__providerCustomName = custom.custom_provider_name;
+      const input = $("custom-provider-name");
+      if (input && !input.value.trim()) input.value = custom.custom_provider_name;
+      syncCustomProviderLabel();
+    }
+  } catch (_) {
+    /* non-fatal — the custom name is cosmetic */
+  }
+}
+
+async function renderThrottleStatus() {
+  const el = $("throttle-status");
+  if (!el) return;
+  try {
+    const s = await fetchJSON("/api/llm-throttle");
+    el.textContent = s.installed
+      ? `Rate guard active: max ${s.max_in_flight} concurrent LLM calls, ` +
+        `${s.min_interval_sec}s apart per host (OmniRoute still does its own routing).`
+      : "Rate guard not installed — runs may hit provider rate limits.";
+  } catch (_) {
+    el.textContent = "";
+  }
+}
+
 function providerForRole(role) {
   return role === "quick"
     ? (activeQuickProvider || activeLlmProvider || "")
@@ -185,22 +388,44 @@ function selectedAnalysts() {
 }
 
 function currentModelRunOptions() {
-  return {
-    provider: activeLlmProvider || null,
-    backend_url: activeLlmProvider === "hybrid" ? null : (activeBackendUrl || null),
-    quick_provider: activeLlmProvider === "hybrid" ? (activeQuickProvider || null) : null,
-    quick_backend_url: activeLlmProvider === "hybrid" ? (activeQuickBackendUrl || null) : null,
-    deep_provider: activeLlmProvider === "hybrid" ? (activeDeepProvider || null) : null,
-    deep_backend_url: activeLlmProvider === "hybrid" ? (activeDeepBackendUrl || null) : null,
-    deep_model: $("deep-model")?.value || null,
-    quick_model: $("quick-model")?.value || null,
+  const provider = $("llm-provider")?.value || activeLlmProvider || null;
+  const backendUrl = $("backend-url")?.value?.trim() || (provider === "hybrid" ? null : (activeBackendUrl || null));
+  const deepModel = $("deep-model")?.value?.trim() || null;
+  const quickModel = $("quick-model")?.value?.trim() || null;
+  const skipVerify = $("skip-verify")?.checked ?? true;
+  const apiKey = $("provider-api-key")?.value?.trim() || null;
+  const customProviderName = $("custom-provider-name")?.value?.trim() || null;
+
+  const opts = {
+    provider: provider,
+    backend_url: backendUrl,
+    quick_provider: provider === "hybrid" ? (activeQuickProvider || null) : null,
+    quick_backend_url: provider === "hybrid" ? (activeQuickBackendUrl || null) : null,
+    deep_provider: provider === "hybrid" ? (activeDeepProvider || null) : null,
+    deep_backend_url: provider === "hybrid" ? (activeDeepBackendUrl || null) : null,
+    deep_model: deepModel,
+    quick_model: quickModel,
     model_preset: $("model-preset")?.value || activeModelPreset?.id || null,
+    skip_verify: skipVerify,
+    api_key: apiKey,
     max_debate_rounds: parseInt($("debate-rounds")?.value || activeModelPreset?.max_debate_rounds || 1) || 1,
     max_risk_rounds: parseInt($("risk-rounds")?.value || activeModelPreset?.max_risk_rounds || 1) || 1,
     max_recur_limit: activeModelPreset?.max_recur_limit || null,
     max_context_tokens:
       parseInt($("context-window")?.value || activeModelPreset?.max_context_tokens || 8192) || 8192,
+    custom_provider_name: customProviderName,
   };
+  try {
+    localStorage.setItem("tradingagents_llm_prefs", JSON.stringify({
+      provider,
+      backend_url: backendUrl,
+      deep_model: deepModel,
+      quick_model: quickModel,
+      skip_verify: skipVerify,
+      custom_provider_name: customProviderName,
+    }));
+  } catch (_) {}
+  return opts;
 }
 
 function selectedAnalystText() {
@@ -334,9 +559,11 @@ function setCurrentLocalBackendUrl(value) {
   if (activeLlmProvider === "hybrid") {
     if (activeQuickProvider === "openai_compatible") activeQuickBackendUrl = cleaned;
     if (activeDeepProvider === "openai_compatible") activeDeepBackendUrl = cleaned;
-  } else if (activeLlmProvider === "openai_compatible") {
-    activeBackendUrl = cleaned;
+    return;
   }
+  // Single-provider mode: the field always drives the active endpoint so a
+  // custom relay/proxy works for cloud providers too, not just local ones.
+  activeBackendUrl = cleaned;
 }
 
 function localBackendValidationMessage() {
@@ -350,18 +577,22 @@ function syncLocalBackendField() {
   const hint = $("backend-url-hint");
   if (!input) return;
   const usesLocal = routeUsesOpenAICompatible();
-  input.disabled = !usesLocal;
-  input.value = usesLocal ? currentLocalBackendUrl() : "";
+  // The endpoint is editable for every provider: cloud providers accept a
+  // custom relay/proxy URL, and local providers need it outright.
+  input.disabled = false;
+  input.value = currentLocalBackendUrl() || activeBackendUrl || "";
   input.placeholder = usesLocal
     ? "http://host.docker.internal:1234/v1"
-    : "Not needed for OpenRouter";
+    : "Optional — custom relay/proxy for this provider";
   if (hint) {
     if (activeLlmProvider === "hybrid" && usesLocal) {
       hint.textContent = "Hybrid uses this for the local route; the OpenRouter route does not need a backend URL.";
     } else if (activeLlmProvider === "openai_compatible") {
       hint.textContent = "Required for LM Studio/local servers. In Docker, the default is http://host.docker.internal:1234/v1.";
+    } else if (usesLocal) {
+      hint.textContent = "Required for local servers (Ollama, LM Studio, vLLM).";
     } else {
-      hint.textContent = "OpenRouter and other native cloud providers do not use this field.";
+      hint.textContent = "Optional. Leave blank to use the provider's default endpoint, or enter a custom relay/proxy URL.";
     }
   }
 }
@@ -497,7 +728,7 @@ function llmQueryParams(cfg, { includeModels = false } = {}) {
     }
   } else {
     const url = activeBackendUrl || cfg.backend_url;
-    if (provider === "openai_compatible" && url) {
+    if (url) {
       params.set("backend_url", url);
     }
   }
@@ -521,10 +752,9 @@ function invalidateVerify(message = "Models changed — verify again before runn
 
 function updateVerifyGating() {
   const backendBlocked = Boolean(localBackendValidationMessage());
-  // Relax gating: enable if backend healthy AND (verification passed OR health check ok)
-  // This allows firm tools even when primary provider has transient issues and fallback works
+  const skipVerify = $("skip-verify")?.checked ?? true;
   const healthOk = document.getElementById("health-dot")?.className.includes("ok");
-  const verified = lastVerify?.ok || healthOk;
+  const verified = skipVerify || lastVerify?.ok || healthOk;
   const runBtn = $("run-btn");
   const queueBtn = $("firm-queue-screen-btn");
   if (runBtn && runBtn.textContent !== "Starting\u2026") {
@@ -560,8 +790,13 @@ async function verifyModels({ silent = false } = {}) {
       }),
     });
     for (const route of res.routes || []) {
+      const input = route.role === "quick" ? $("quick-model") : $("deep-model");
+      // Never overwrite a model the user explicitly chose. Only pre-fill an
+      // empty field; remappings are reported in the status/notes instead.
+      if (input && !input.value.trim() && route.resolved) {
+        selectOption(input, route.resolved);
+      }
       if (route.role === "quick") {
-        if (route.resolved) selectOption($("quick-model"), route.resolved);
         if (route.backend_url) {
           activeQuickBackendUrl = route.backend_url;
           if ((activeLlmProvider || "").toLowerCase() !== "hybrid") {
@@ -570,7 +805,6 @@ async function verifyModels({ silent = false } = {}) {
         }
       }
       if (route.role === "deep") {
-        if (route.resolved) selectOption($("deep-model"), route.resolved);
         if (route.backend_url) activeDeepBackendUrl = route.backend_url;
       }
     }
@@ -625,6 +859,7 @@ async function init() {
     activeQuickBackendUrl = cfg.quick_backend_url || null;
     activeDeepBackendUrl = cfg.deep_backend_url || null;
     $("health-dot")?.classList.add("ok");
+    if ($("health-label")) $("health-label").textContent = "Online";
     const badge = $("provider-badge");
     if (badge) {
       badge.textContent = cfg.llm_provider === "hybrid"
@@ -657,6 +892,7 @@ async function init() {
     }
   } catch (e) {
     $("health-dot")?.classList.add("bad");
+    if ($("health-label")) $("health-label").textContent = "Offline";
     const badge = $("provider-badge");
     if (badge) badge.textContent = "backend unreachable";
   }
@@ -673,6 +909,33 @@ async function init() {
   const defaultPreset = matchingPreset || modelPresets.find((p) => p.id === "custom");
   fillPresetSelect(modelPresets, defaultPreset?.id);
   if (defaultPreset) applyModelPreset(defaultPreset, cfg);
+
+  // Restore saved preferences from localStorage if available
+  try {
+    const raw = localStorage.getItem("tradingagents_llm_prefs");
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved.provider && $("llm-provider")) {
+        $("llm-provider").value = saved.provider;
+        applyProviderSelection(saved.provider, { skipModels: Boolean(saved.deep_model) });
+      }
+      if (saved.backend_url !== undefined && $("backend-url")) {
+        $("backend-url").value = saved.backend_url;
+        activeBackendUrl = saved.backend_url;
+      }
+      if (saved.deep_model && $("deep-model")) {
+        selectOption($("deep-model"), saved.deep_model);
+      }
+      if (saved.quick_model && $("quick-model")) {
+        selectOption($("quick-model"), saved.quick_model);
+      }
+      if (saved.skip_verify !== undefined && $("skip-verify")) {
+        $("skip-verify").checked = Boolean(saved.skip_verify);
+      }
+    }
+  } catch (_) {}
+  await loadProviderCustomName();
+  renderThrottleStatus();
   syncLocalBackendField();
   updateLocalBackendWarning();
   await checkLlmHealth(cfg);
@@ -682,8 +945,22 @@ async function init() {
   updateQueueModelSummary();
   initBacktestDates(cfg);
   validateMarketDate({ silent: true });
-  refreshHistory();
+  await refreshHistory();
   setInterval(refreshHistory, 15000);
+
+  const params = new URLSearchParams(window.location.search);
+  const tickerParam = params.get("ticker");
+  if (tickerParam && $("ticker")) {
+    $("ticker").value = tickerParam.toUpperCase();
+    validateMarketDate({ silent: true });
+  }
+  const runParam = params.get("run");
+  if (runParam && typeof watchRun === "function") {
+    watchRun(runParam);
+  }
+  if (window.location.pathname.startsWith("/firm") || window.location.hash === "#firm") {
+    showView("firm");
+  }
 }
 
 async function checkLlmHealth(cfg) {
@@ -762,6 +1039,24 @@ function escapeHTML(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+function sanitizeHTML(dirty) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(String(dirty ?? ""), "text/html");
+  doc.querySelectorAll("script, style, iframe, object, embed, form, meta, link").forEach((el) => el.remove());
+  doc.querySelectorAll("*").forEach((el) => {
+    for (const attr of Array.from(el.attributes)) {
+      const name = attr.name.toLowerCase();
+      const val = attr.value.trim().toLowerCase();
+      if (name.startsWith("on") || name === "srcdoc") {
+        el.removeAttribute(attr.name);
+      } else if ((name === "href" || name === "src" || name === "xlink:href") && (val.startsWith("javascript:") || val.startsWith("data:text/html"))) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  });
+  return doc.body.innerHTML;
 }
 
 function formatConfidence(value) {
@@ -932,8 +1227,126 @@ async function loadModels(cfg) {
 }
 
 // Nav tabs first so a later binding error cannot block view switching.
-on("nav-research", "click", () => showView("research"));
-on("nav-firm", "click", () => showView("firm"));
+on("nav-research", "click", (e) => {
+  e.preventDefault();
+  if (window.location.pathname !== "/") {
+    window.history.pushState({ view: "research" }, "", "/");
+  }
+  showView("research");
+});
+on("nav-firm", "click", (e) => {
+  e.preventDefault();
+  if (window.location.pathname !== "/firm") {
+    window.history.pushState({ view: "firm" }, "", "/firm");
+  }
+  showView("firm");
+});
+window.addEventListener("popstate", () => {
+  const isFirm = window.location.pathname.startsWith("/firm") || window.location.hash === "#firm";
+  showView(isFirm ? "firm" : "research");
+});
+
+on("llm-provider", "change", () => {
+  const prov = $("llm-provider")?.value;
+  if (prov) {
+    applyProviderSelection(prov);
+  }
+});
+
+on("sync-quick-btn", "click", () => {
+  const deepVal = $("deep-model")?.value?.trim();
+  if (deepVal) {
+    selectOption($("quick-model"), deepVal);
+    updateQueueModelSummary();
+  }
+});
+
+on("skip-verify", "change", () => {
+  updateVerifyGating();
+});
+
+on("save-api-key-btn", "click", async () => {
+  const provider = $("llm-provider")?.value || activeLlmProvider || "groq";
+  const key = $("provider-api-key")?.value?.trim();
+  const statusEl = $("api-key-status");
+  if (!key) {
+    if (statusEl) statusEl.textContent = "Please enter an API key first";
+    return;
+  }
+  if (statusEl) statusEl.textContent = "Saving key…";
+  try {
+    const res = await fetchJSON("/api/llm-provider/save-key", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider, api_key: key }),
+    });
+    if (statusEl) {
+      statusEl.textContent = `✓ Key saved as ${res.env_var || "active"}!`;
+      statusEl.style.color = "var(--green)";
+      setTimeout(() => { if (statusEl) statusEl.textContent = ""; }, 4000);
+    }
+    invalidateVerify("Key saved — you can now test connection or run directly.");
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = `Error: ${err.message}`;
+      statusEl.style.color = "var(--red)";
+    }
+  }
+});
+
+on("save-defaults-btn", "click", async () => {
+  const provider = $("llm-provider")?.value || activeLlmProvider || "groq";
+  const deep_model = $("deep-model")?.value?.trim() || "";
+  const quick_model = $("quick-model")?.value?.trim() || "";
+  const backend_url = $("backend-url")?.value?.trim() || "";
+  const api_key = $("provider-api-key")?.value?.trim() || "";
+  const custom_provider_name = $("custom-provider-name")?.value?.trim() || "";
+  const statusEl = $("verify-status");
+  if (statusEl) statusEl.textContent = "Saving defaults…";
+  try {
+    await fetchJSON("/api/llm-provider/save-defaults", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider, deep_model, quick_model, backend_url, api_key, custom_provider_name }),
+    });
+    if (statusEl) {
+      statusEl.textContent = "✓ Settings saved as default in .env & active!";
+      statusEl.style.color = "var(--green)";
+      setTimeout(() => { if (statusEl) statusEl.textContent = ""; }, 4000);
+    }
+    // The server mirrors the saved values into its live config; re-read it so
+    // the rest of the UI (badge, queue summary, model lists) matches.
+    await refreshAppConfig();
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = `Error saving: ${err.message}`;
+      statusEl.style.color = "var(--red)";
+    }
+  }
+});
+
+async function refreshAppConfig() {
+  try {
+    const cfg = await fetchJSON("/api/config");
+    appConfig = cfg;
+    activeLlmProvider = cfg.llm_provider || activeLlmProvider;
+    activeBackendUrl = cfg.backend_url || null;
+    activeQuickProvider = cfg.quick_provider || cfg.llm_provider || null;
+    activeDeepProvider = cfg.deep_provider || cfg.llm_provider || null;
+    activeQuickBackendUrl = cfg.quick_backend_url || null;
+    activeDeepBackendUrl = cfg.deep_backend_url || null;
+    const badge = $("provider-badge");
+    if (badge) {
+      badge.textContent = cfg.llm_provider === "hybrid"
+        ? `hybrid \u00b7 quick ${cfg.quick_provider} \u00b7 deep ${cfg.deep_provider}`
+        : `${cfg.llm_provider} \u00b7 ${cfg.deep_think_llm}`;
+    }
+    updateQueueModelSummary();
+    loadModels(cfg);
+  } catch (_) {
+    /* keep the current view if the config refresh fails */
+  }
+}
 
 on("model-preset", "change", () => {
   const id = $("model-preset")?.value;
@@ -945,6 +1358,9 @@ on("model-preset", "change", () => {
     loadModels(appConfig);
   }
   updateQueueModelSummary();
+});
+on("custom-provider-name", "input", () => {
+  syncCustomProviderLabel();
 });
 on("backend-url", "input", () => {
   setCurrentLocalBackendUrl($("backend-url")?.value || "");
@@ -1166,7 +1582,7 @@ function renderRun(run) {
       ? `<span class="agent-metrics">${escapeHTML(metrics.join(" · "))}</span>`
       : "";
     li.innerHTML = `<span class="agent-main"><span>${escapeHTML(a.agent)}</span>${metricText}</span>` +
-      `<span class="status-chip ${a.status}">${a.status.replace("_", " ")}</span>`;
+      `<span class="status-chip ${escapeHTML(a.status)}">${escapeHTML(String(a.status || "").replace("_", " "))}</span>`;
     list.appendChild(li);
   }
 
@@ -1176,8 +1592,13 @@ function renderRun(run) {
   tabs.innerHTML = "";
   const available = REPORT_TABS.filter(([k]) => reports[k]);
   if (!available.length) {
-    $("report-body").innerHTML =
-      '<p class="note">Reports appear as each agent completes.</p>';
+    const emptyMsg =
+      run.status === "paused"
+        ? "Run paused before the first report completed — use Resume above when ready."
+        : run.status === "failed"
+          ? "Run stopped before any agent report completed."
+          : "Reports appear as each agent completes.";
+    $("report-body").innerHTML = `<p class="note">${escapeHTML(emptyMsg)}</p>`;
     $("structured-panel")?.classList.add("hidden");
     $("bull-bear-panel")?.classList.add("hidden");
     return;
@@ -1193,7 +1614,7 @@ function renderRun(run) {
   }
   renderStructuredSummary(run);
   renderBullBearComparison(run);
-  $("report-body").innerHTML = marked.parse(reports[activeTab] || "");
+  $("report-body").innerHTML = sanitizeHTML(marked.parse(reports[activeTab] || ""));
 }
 
 function currentResumeOverrides(localOnly = false) {
@@ -1426,6 +1847,21 @@ async function refreshWatchlistSummary() {
 }
 
 async function refreshFirmDashboard() {
+  const subLoaders = Promise.allSettled([
+    loadFirmSettings(),
+    refreshWatchlistSummary(),
+    loadSchedulerStatus(),
+    loadKillswitchStatus(),
+    loadLessons(),
+    loadAblation(),
+    loadExecutions(),
+    loadKillswitchEvents(),
+    loadLlmCost(),
+    loadDbStats(),
+    currentRunId
+      ? fetchJSON(`/api/runs/${currentRunId}`).then((run) => renderFusionForRun(run))
+      : Promise.resolve(),
+  ]);
   try {
     const [cfg, regime, signals, runs] = await Promise.all([
       fetchJSON("/api/firm/config"),
@@ -1439,21 +1875,8 @@ async function refreshFirmDashboard() {
     rb.className = `regime-banner ${regime.label}`;
     renderSignalsTable(signals.signals || []);
     renderAutoRuns(runs.runs || [], cfg.premarket_screen_top_n || 5);
-    await loadFirmSettings();
-    await refreshWatchlistSummary();
-    if (currentRunId) {
-      const run = await fetchJSON(`/api/runs/${currentRunId}`);
-      renderFusionForRun(run);
-    }
-    await loadSchedulerStatus();
-    await loadKillswitchStatus();
-    await loadLessons();
-    await loadAblation();
-    await loadExecutions();
-    await loadKillswitchEvents();
-    await loadLlmCost();
-    await loadDbStats();
   } catch (e) { /* ignore */ }
+  await subLoaders;
 }
 
 async function loadSchedulerStatus() {
@@ -1495,7 +1918,7 @@ async function loadLessons() {
       return;
     }
     el.innerHTML = lessons.slice(0, 10).map((l) =>
-      `<div class="lesson-item"><small>${l.created_at?.slice(0, 10)}</small> [${l.source}] ${l.content}</div>`
+      `<div class="lesson-item"><small>${escapeHTML(l.created_at?.slice(0, 10))}</small> [${escapeHTML(l.source)}] ${escapeHTML(l.content)}</div>`
     ).join("");
   } catch (e) { /* ignore */ }
 }
@@ -1513,7 +1936,7 @@ async function loadAblation() {
     el.innerHTML = `<table class="firm-table">
       <thead><tr><th>Date</th><th>Ticker</th><th>Quant</th><th>LLM</th><th>Fused</th><th>Regime</th></tr></thead>
       <tbody>${snaps.map((s) =>
-        `<tr><td>${s.date}</td><td>${s.ticker}</td><td>${s.quant_score?.toFixed(2)}</td><td>${s.llm_score?.toFixed(2)}</td><td>${s.fused_score?.toFixed(2)}</td><td>${s.regime}</td></tr>`
+        `<tr><td>${escapeHTML(s.date)}</td><td>${escapeHTML(s.ticker)}</td><td>${escapeHTML(s.quant_score?.toFixed(2))}</td><td>${escapeHTML(s.llm_score?.toFixed(2))}</td><td>${escapeHTML(s.fused_score?.toFixed(2))}</td><td>${escapeHTML(s.regime)}</td></tr>`
       ).join("")}</tbody>
     </table>`;
   } catch (e) { /* ignore */ }
@@ -1529,7 +1952,7 @@ async function loadExecutions() {
     el.innerHTML = `<table class="firm-table">
       <thead><tr><th>Time</th><th>Ticker</th><th>Side</th><th>Qty</th><th>Status</th></tr></thead>
       <tbody>${execs.map((e) =>
-        `<tr><td>${(e.created_at||"").slice(0,16)}</td><td>${e.ticker}</td><td>${e.side}</td><td>${e.qty}</td><td>${e.status}</td></tr>`
+        `<tr><td>${escapeHTML((e.created_at||"").slice(0,16))}</td><td>${escapeHTML(e.ticker)}</td><td>${escapeHTML(e.side)}</td><td>${escapeHTML(e.qty)}</td><td>${escapeHTML(e.status)}</td></tr>`
       ).join("")}</tbody>
     </table>`;
   } catch (e) { /* ignore */ }
@@ -1545,7 +1968,7 @@ async function loadKillswitchEvents() {
     el.innerHTML = `<table class="firm-table">
       <thead><tr><th>Time</th><th>Type</th><th>Loss%</th><th>Message</th></tr></thead>
       <tbody>${events.map((e) =>
-        `<tr><td>${(e.created_at||"").slice(0,16)}</td><td>${e.event_type}</td><td>${(e.loss_pct||0).toFixed(2)}%</td><td>${e.message||""}</td></tr>`
+        `<tr><td>${escapeHTML((e.created_at||"").slice(0,16))}</td><td>${escapeHTML(e.event_type)}</td><td>${escapeHTML((e.loss_pct||0).toFixed(2))}%</td><td>${escapeHTML(e.message||"")}</td></tr>`
       ).join("")}</tbody>
     </table>`;
   } catch (e) { /* ignore */ }
@@ -1561,7 +1984,7 @@ async function loadLlmCost() {
     const pct = Math.min(100, (total / cap * 100)).toFixed(1);
     const color = total >= cap ? "red" : total >= cap * 0.8 ? "orange" : "green";
     el.innerHTML = `<p><b>Today's spend:</b> $${total.toFixed(4)} / $${cap.toFixed(2)} (<span style="color:${color}">${pct}%</span>)</p>
-      <p>Calls: ${data.total_calls ?? 0} &nbsp;|&nbsp; Status: ${data.under_cap ? "<span style='color:green'>Under cap</span>" : "<span style='color:red'>CAP EXCEEDED</span>"}</p>`;
+      <p>Calls: ${escapeHTML(data.total_calls ?? 0)} &nbsp;|&nbsp; Status: ${data.under_cap ? "<span style='color:green'>Under cap</span>" : "<span style='color:red'>CAP EXCEEDED</span>"}</p>`;
   } catch (e) { /* ignore */ }
 }
 
@@ -1574,7 +1997,7 @@ async function loadDbStats() {
     el.innerHTML = `<table class="firm-table">
       <thead><tr><th>Table</th><th>Rows</th></tr></thead>
       <tbody>${Object.entries(tables).map(([k,v]) =>
-        `<tr><td>${k}</td><td>${v}</td></tr>`
+        `<tr><td>${escapeHTML(k)}</td><td>${escapeHTML(v)}</td></tr>`
       ).join("")}</tbody>
     </table>`;
   } catch (e) { /* ignore */ }
@@ -1845,8 +2268,8 @@ function renderSignalsTable(signals) {
     return;
   }
   const rows = signals.map((s) =>
-    `<tr><td>${s.ticker}</td><td>${s.fused_pass ? "PASS" : "fail"}</td>` +
-    `<td>${s.quant_score}</td><td>${s.llm_rating}</td><td>${s.fused_score}</td></tr>`
+    `<tr><td>${escapeHTML(s.ticker)}</td><td>${s.fused_pass ? "PASS" : "fail"}</td>` +
+    `<td>${escapeHTML(s.quant_score)}</td><td>${escapeHTML(s.llm_rating)}</td><td>${escapeHTML(s.fused_score)}</td></tr>`
   ).join("");
   el.innerHTML =
     `<table class="firm-table"><thead><tr>` +
@@ -1873,8 +2296,8 @@ function renderPositionsTable(positions) {
     return;
   }
   const rows = positions.map((p) =>
-    `<tr><td>${p.ticker}</td><td>${p.qty}</td><td>${p.avg_entry}</td>` +
-    `<td>${p.market_value}</td><td>${p.unrealized_pl}</td></tr>`
+    `<tr><td>${escapeHTML(p.ticker)}</td><td>${escapeHTML(p.qty)}</td><td>${escapeHTML(p.avg_entry)}</td>` +
+    `<td>${escapeHTML(p.market_value)}</td><td>${escapeHTML(p.unrealized_pl)}</td></tr>`
   ).join("");
   el.innerHTML =
     `<table class="firm-table"><thead><tr>` +
@@ -1985,13 +2408,13 @@ function renderScreenTable(cands, screenerMode = "scoring") {
     const rowClass = c.passed ? "screen-pass" : "screen-fail";
     return (
       `<tr class="${rowClass}">` +
-      `<td>${c.ticker}</td><td>${c.score}</td>` +
+      `<td>${escapeHTML(c.ticker)}</td><td>${escapeHTML(c.score)}</td>` +
       `<td>${c.passed ? "yes" : "no"}</td><td>${issuesCell}</td></tr>`
     );
   }).join("");
   return (
     `<table class="firm-table"><thead><tr>` +
-    `<th>Ticker</th><th>Score</th><th>Pass</th><th>${colLabel}</th></tr></thead>` +
+    `<th>Ticker</th><th>Score</th><th>Pass</th><th>${escapeHTML(colLabel)}</th></tr></thead>` +
     `<tbody>${rows}</tbody></table>`
   );
 }
@@ -2003,10 +2426,10 @@ function formatScreenIssues(c, screenerMode = "scoring") {
       ? c.advisory
       : (c.blockers || []);
     if (!items.length) return "—";
-    return `<span class="advisory">${items.join(", ")}</span>`;
+    return `<span class="advisory">${items.map(escapeHTML).join(", ")}</span>`;
   }
   if (!c.passed && (c.blockers || []).length) {
-    return `<span class="blocker-text">${c.blockers.join(", ")}</span>`;
+    return `<span class="blocker-text">${c.blockers.map(escapeHTML).join(", ")}</span>`;
   }
   return "—";
 }
@@ -2081,7 +2504,7 @@ function renderBacktestResults(data) {
   if (!el) return;
   const rows = [];
   for (const [sm, block] of Object.entries(data.screener_comparison || {})) {
-    rows.push(`<h4>Screener: ${sm}</h4>`);
+    rows.push(`<h4>Screener: ${escapeHTML(sm)}</h4>`);
     rows.push(
       `<table class="firm-table"><thead><tr>` +
         `<th>Strategy</th><th>Signals</th><th>Pass rate</th>` +
@@ -2092,7 +2515,7 @@ function renderBacktestResults(data) {
       const pct = (v) => (v == null ? "—" : `${(v * 100).toFixed(1)}%`);
       const num = (v) => (v == null ? "—" : (v * 100).toFixed(2) + "%");
       rows.push(
-        `<tr><td>${name}</td><td>${m.signals}/${m.evaluations}</td>` +
+        `<tr><td>${escapeHTML(name)}</td><td>${escapeHTML(m.signals)}/${escapeHTML(m.evaluations)}</td>` +
           `<td>${pct(m.pass_rate)}</td><td>${pct(m.hit_rate_5d)}</td><td>${num(m.avg_forward_return_5d)}</td>` +
           `<td>${pct(m.hit_rate_20d)}</td><td>${num(m.avg_forward_return_20d)}</td>` +
           `<td>${pct(m.max_drawdown)}</td></tr>`
@@ -2160,6 +2583,25 @@ on("firm-scheduler-stop-btn", "click", async () => {
     await loadSchedulerStatus();
     refreshFirmDashboard();
   } catch (e) { /* ignore */ }
+});
+
+on("firm-review-btn", "click", async () => {
+  const btn = $("firm-review-btn");
+  const statusEl = $("firm-review-status");
+  if (!btn) return;
+  btn.disabled = true;
+  if (statusEl) statusEl.textContent = "Running regime review…";
+  try {
+    const res = await fetchJSON("/api/firm/review", { method: "POST" });
+    if (statusEl) {
+      statusEl.textContent = `Regime: ${(res.regime || "unknown").toUpperCase()} · ${res.lessons_injected ?? 0} item(s) recorded`;
+    }
+    refreshFirmDashboard();
+  } catch (e) {
+    if (statusEl) statusEl.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 init();

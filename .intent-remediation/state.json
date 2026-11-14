@@ -1,48 +1,48 @@
 {
   "created_at": "2026-11-10T04:45:35.951377+00:00",
-  "updated_at": "2026-11-10T07:30:00Z",
+  "updated_at": "2026-11-13T08:38:35.978813+00:00",
   "project_root": "C:/Users/cblac/TradingOrg",
   "mode": "full-remediate",
   "phases": {
     "P0": {
-      "completed": false,
-      "completed_at": null,
-      "notes": null
+      "completed": true,
+      "completed_at": "2026-11-13T07:41:07.974913+00:00",
+      "notes": "Intake, AGENTS.md governance, and inventory complete"
     },
     "P1": {
       "completed": true,
-      "completed_at": "2026-11-10T04:46:39.176117+00:00",
-      "notes": "architecture.md + runbook.md written; full firm/ + tradingagents/ reverse engineering complete"
+      "completed_at": "2026-11-13T07:49:12.931735+00:00",
+      "notes": "architecture.md and runbook.md generated"
     },
     "P2": {
       "completed": true,
-      "completed_at": "2026-11-10T04:47:05.005232+00:00",
-      "notes": "intent.md with explicit/implicit intent, 6-state matrix, assumptions logged"
+      "completed_at": "2026-11-13T07:49:13.152843+00:00",
+      "notes": "intent.md and 6-state matrix generated"
     },
     "P3": {
       "completed": true,
-      "completed_at": "2026-11-10T04:49:47.685586+00:00",
-      "notes": "14 findings: 4 P0, 6 P1, 3 P2, 1 P3; test suite 45/45 broken; smoke test PASS"
+      "completed_at": "2026-11-13T07:50:22.320460+00:00",
+      "notes": "9 evidenced findings across 14 dimensions recorded"
     },
     "P4": {
-      "completed": false,
-      "completed_at": null,
-      "notes": null
+      "completed": true,
+      "completed_at": "2026-11-13T07:59:36.600792+00:00",
+      "notes": "6 personas tested live with 9 screenshots, vision_analyze, and adversarial traces; surfaced FND-010"
     },
     "P5": {
       "completed": true,
-      "completed_at": "2026-11-10T04:57:39.804576+00:00",
-      "notes": "red-team FAIL \u2192 4 revisions applied (no-order verification, scheduler import-check, config.py cross-wave sequencing, backtest daily-cycle wiring); DAG gate re-validated PASS 10/10 P0/P1"
+      "completed_at": "2026-11-13T08:01:45.049110+00:00",
+      "notes": "7-package 3-wave plan validated with 0 DAG/ownership/coverage errors"
     },
     "P6": {
       "completed": true,
-      "completed_at": "2026-11-10T04:57:39.964168+00:00",
-      "notes": "independent red-team verdict FAIL with 4 required revisions; all fixed; plan now PASS"
+      "completed_at": "2026-11-13T08:11:38.547357+00:00",
+      "notes": "Plan v2 passed validate_plan_dag.py (8/8 P0+P1 covered, 0 errors)"
     },
     "P7": {
-      "completed": false,
-      "completed_at": null,
-      "notes": null
+      "completed": true,
+      "completed_at": "2026-11-13T08:38:35.978510+00:00",
+      "notes": "All 7 packages completed, 117 pytest passed, 0 ruff errors, and Phase 4 visual QA verified"
     }
   },
   "packages": {
@@ -95,6 +95,31 @@
       "status": "done",
       "verified_at": "2026-11-10T07:30:00Z",
       "notes": "wave1 complete"
+    },
+    "REM-W0-EXEC": {
+      "status": "completed",
+      "updated_at": "2026-11-13T08:19:18.747771+00:00",
+      "evidence": "7 passed in test_firm_exec_guards.py + test_killswitch.py"
+    },
+    "REM-W0-RUNS": {
+      "status": "completed",
+      "updated_at": "2026-11-13T08:19:18.959925+00:00",
+      "evidence": "7 passed in test_web_run_resume.py"
+    },
+    "REM-W0-WEBSEC": {
+      "status": "completed",
+      "updated_at": "2026-11-13T08:19:19.169978+00:00",
+      "evidence": "node --check app.js exit 0 + sanitizeHTML/escapeHTML/Promise.allSettled applied"
+    },
+    "REM-W2-UX": {
+      "status": "completed",
+      "updated_at": "2026-11-13T08:33:29.008362+00:00",
+      "evidence": "Visual QA & /api/config verified groq_free_budget, dark date scheme, alert box, skip-link"
+    },
+    "REM-W2-HYGIENE": {
+      "status": "completed",
+      "updated_at": "2026-11-13T08:33:29.214484+00:00",
+      "evidence": "ruff 0 errors + 117 pytest passed + 9/9 JS check passed"
     }
   }
 }

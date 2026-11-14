@@ -171,3 +171,93 @@ def test_resume_api_accepts_model_overrides(monkeypatch):
 
     assert resp.status_code == 200
     assert resp.json() == {"run_id": "child123", "status": "queued"}
+
+
+@pytest.mark.unit
+def test_groq_fractional_retry_after_first_analyst_pause_and_error_copy(tmp_path):
+    from webapp.runs import RunManager, _retry_after_seconds
+
+    groq_err = RuntimeError(
+        "Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization "
+        "`org_01m2vtacm9e3rbnkx3f1k56evg` service tier `on_demand` on input tokens per minute (ITPM): "
+        "Limit 7000, Used 2099, Requested 5937. Please try again in 8.879999999s."
+    )
+    assert _retry_after_seconds(groq_err) == 9
+    assert _retry_after_seconds(RuntimeError("try again in 1250ms")) == 2
+
+    manager = RunManager(tmp_path)
+    manager._runs["jpm429"] = {
+        "id": "jpm429",
+        "ticker": "JPM",
+        "trade_date": "2026-11-13",
+        "analysts": ["market", "news"],
+        "status": "running",
+        "reports": {},
+        "structured_reports": {},
+        "agent_status": [
+            {"agent": "Market Analyst", "status": "in_progress"},
+            {"agent": "News Analyst", "status": "pending"},
+        ],
+        "llm_routes": {
+            "quick": {"provider": "groq", "model": "qwen/qwen3.8-27b"},
+            "deep": {"provider": "groq", "model": "qwen/qwen3.8-27b"},
+        },
+    }
+
+    def fail_on_first_analyst(run_id, params):
+        raise groq_err
+
+    manager._run_analysis = fail_on_first_analyst  # type: ignore[method-assign]
+    manager._execute("jpm429", {"ticker": "JPM", "trade_date": "2026-11-13"})
+
+    run = manager.get_run("jpm429")
+    assert run is not None
+    assert run["status"] == "paused"
+    assert run["resume_available"] is True
+    assert run["retry_after_seconds"] == 9
+    assert run["agent_status"][0] == {"agent": "Market Analyst", "status": "paused"}
+    assert "Groq rate limit reached" in run["error"]
+    assert "org_01m2vtacm9e3rbnkx3f1k56evg" not in run["error"]
+    assert "add OpenRouter credits" not in run["error"]
+
+
+@pytest.mark.unit
+def test_auto_retry_rate_limit_waits_and_completes_on_short_window(tmp_path):
+    from webapp.runs import RunManager
+
+    manager = RunManager(tmp_path)
+    slept: list[float] = []
+    manager._sleep = lambda sec: slept.append(sec)
+    manager._runs["retry-ok"] = {
+        "id": "retry-ok",
+        "ticker": "DIS",
+        "trade_date": "2026-11-13",
+        "analysts": ["market"],
+        "status": "queued",
+        "reports": {},
+        "structured_reports": {},
+        "agent_status": [],
+        "llm_routes": {"quick": {"provider": "groq", "model": "qwen/qwen3.8-27b"}},
+    }
+
+    calls = 0
+
+    def flaky_run(run_id, params):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("Error code: 429 - Please try again in 8.88s")
+        manager._update(run_id, status="completed", reports={"market_report": "Recovered."})
+
+    manager._run_analysis = flaky_run  # type: ignore[method-assign]
+    manager._execute(
+        "retry-ok",
+        {"ticker": "DIS", "trade_date": "2026-11-13", "analysts": ["market"], "auto_retry_rate_limit": True},
+    )
+
+    run = manager.get_run("retry-ok")
+    assert run is not None
+    assert calls == 2
+    assert slept == [11]
+    assert run["status"] == "completed"
+    assert run["reports"]["market_report"] == "Recovered."

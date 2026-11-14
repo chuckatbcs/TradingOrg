@@ -1,23 +1,32 @@
 {
   "project_root": "C:\\Users\\cblac\\TradingOrg",
-  "total_files": 303,
+  "total_files": 409,
   "files_by_extension": {
-    ".py": 258,
+    ".py": 320,
+    ".md": 23,
+    "noext": 17,
     ".png": 10,
-    ".md": 7,
+    ".txt": 9,
+    ".html": 9,
     ".yml": 7,
-    ".txt": 7,
-    "noext": 6,
+    ".ps1": 4,
     ".example": 3,
-    ".ps1": 3,
     ".toml": 1,
+    ".json": 1,
+    ".tag": 1,
+    ".bak": 1,
+    ".js": 1,
+    ".css": 1,
     ".svg": 1
   },
   "instruction_files": [
     ".env.example",
-    ".env.firm.example"
+    ".env.firm.example",
+    "AGENTS.md",
+    "SOUL.md"
   ],
   "governance_files": [
+    ".pytest_cache\\README.md",
     ".venv\\Lib\\site-packages\\anthropic\\lib\\google_cloud\\README.md",
     ".venv\\Lib\\site-packages\\langchain_experimental\\cpal\\README.md",
     ".venv\\Lib\\site-packages\\langsmith\\cli\\README.md",
@@ -36,6 +45,12 @@
     "pyproject.toml"
   ],
   "hotspots": [
+    {
+      "file": ".project-finisher\\AUTONOMOUS-TRADE-AUDIT.md",
+      "line": 53,
+      "label": "empty pass block",
+      "snippet": "- Quant gate: score >= 60, all filters pass"
+    },
     {
       "file": "cli\\announcements.py",
       "line": 1,
@@ -62,7 +77,13 @@
     },
     {
       "file": "firm\\config.py",
-      "line": 29,
+      "line": 16,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "firm\\service.py",
+      "line": 259,
       "label": "empty pass block",
       "snippet": "pass"
     },
@@ -247,6 +268,30 @@
       "snippet": "progress(index, len(todo), ticker, date)"
     },
     {
+      "file": "tradingagents\\__init__.py",
+      "line": 17,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "webapp\\runs.py",
+      "line": 344,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "webapp\\server.py",
+      "line": 12,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "webapp\\server.py",
+      "line": 68,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
       "file": "tradingagents\\agents\\post_screen.py",
       "line": 116,
       "label": "empty pass block",
@@ -259,8 +304,26 @@
       "snippet": "except (NotImplementedError, AttributeError) as exc:"
     },
     {
+      "file": "tradingagents\\dataflows\\alpha_vantage_common.py",
+      "line": 25,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\dataflows\\alpha_vantage_common.py",
+      "line": 60,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\dataflows\\polymarket.py",
+      "line": 62,
+      "label": "empty pass block",
+      "snippet": "pass"
+    },
+    {
       "file": "tradingagents\\graph\\checkpointer.py",
-      "line": 97,
+      "line": 88,
       "label": "empty pass block",
       "snippet": "pass"
     },
@@ -284,7 +347,7 @@
     },
     {
       "file": "tradingagents\\llm_clients\\openai_client.py",
-      "line": 45,
+      "line": 41,
       "label": "NotImplementedError",
       "snippet": "raise NotImplementedError("
     },
@@ -305,6 +368,12 @@
       "line": 67,
       "label": "empty pass block",
       "snippet": "pass"
+    },
+    {
+      "file": "tradingagents\\agents\\utils\\structured.py",
+      "line": 40,
+      "label": "NotImplementedError",
+      "snippet": "except (NotImplementedError, AttributeError) as exc:"
     },
     {
       "file": "firm\\backtest\\hybrid_backtest.py",

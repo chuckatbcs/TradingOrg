@@ -1,0 +1,67 @@
+{
+  "p1_home": {
+    "title": "\ud83d\udc34 TradingAgents \u2014 Autonomous Trading Firm",
+    "presets": [
+      "openrouter_free_budget",
+      "openrouter_free_llama",
+      "openrouter_free_gemma",
+      "openrouter_free_qwen",
+      "hybrid_budget_mode",
+      "hybrid_local_quick_openrouter_deep",
+      "fast_local",
+      "balanced_gemma",
+      "custom"
+    ],
+    "skip_link": false,
+    "meta_desc": false,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/before-research-desktop.png"
+  },
+  "p1_jpm_error": {
+    "clicked_jpm": true,
+    "run_title": "JPM \u2014 2026-11-13",
+    "run_status": "failed",
+    "run_error": "OpenAIRateLimitError: LLM provider rate limit or quota exceeded (Error code: 429 - Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2vtacm9e3rbnkx3f1k56evg` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 2099, Requested 5937. Please try again in 8.879999999s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing). For OpenRouter free models, start with Market analyst only, keep debate/risk rounds at 1, queue fewer tickers, or add OpenRouter credits for a higher daily quota. Use local LM Studio for bulk or all-analyst runs.",
+    "resume_hidden": true,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/before-jpm-429-desktop.png"
+  },
+  "p2_firm": {
+    "killswitch_html": "Loading\u2026",
+    "llm_cost_html": "Loading\u2026",
+    "auto_runs_text": "TICKER\tDATE\tSTATUS\tSOURCE\tACTION\nJPM\t2026-11-13\tfailed\tmanual_screen\tView\nDIS\t2026-11-13\tfailed\tmanual_screen\tView\nPG\t2026-11-13\tfailed\tmanual_screen\tView\nHD\t2026-11-13\tpaused\tmanual_screen\tResume/View\nABT\t2026-11-13\tfailed\tmanual_screen\tView",
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/before-firm-desktop.png"
+  },
+  "p3_pipeline": {
+    "title": "\ud83d\udc34 Trading Pipeline \u2014 Autonomous Trade Flow",
+    "stage_count": 7,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/before-pipeline-desktop.png"
+  },
+  "p3_execution": {
+    "status_badge": "Paper Ready",
+    "disabled_inputs": 0,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/before-pipeline-execution-desktop.png"
+  },
+  "p4_mobile_research": {
+    "sw": 375,
+    "iw": 375,
+    "overflow": false,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/before-research-mobile.png"
+  },
+  "p4_mobile_firm": {
+    "sw": 375,
+    "iw": 375,
+    "overflow": false,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/before-firm-mobile.png"
+  },
+  "p4_mobile_pipeline": {
+    "sw": 375,
+    "iw": 375,
+    "overflow": false,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/before-pipeline-mobile.png"
+  },
+  "p4_mobile_docs": {
+    "sw": 375,
+    "iw": 375,
+    "overflow": false,
+    "screenshot": "C:/Users/cblac/TradingOrg/.intent-remediation/screenshots/before-docs-mobile.png"
+  }
+}

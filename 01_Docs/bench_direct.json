@@ -1,0 +1,72 @@
+[
+ {
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "ok": true,
+  "seconds": 0.59,
+  "total_tokens": 210,
+  "resolved": "openai/gpt-oss-120b",
+  "error": null,
+  "key_len": 56
+ },
+ {
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "ok": true,
+  "seconds": 0.31,
+  "total_tokens": 168,
+  "resolved": "openai/gpt-oss-20b",
+  "error": null,
+  "key_len": 56
+ },
+ {
+  "provider": "groq",
+  "model": "qwen/qwen3.8-27b",
+  "ok": true,
+  "seconds": 0.35,
+  "total_tokens": 304,
+  "resolved": "qwen/qwen3.8-27b",
+  "error": null,
+  "key_len": 56
+ },
+ {
+  "provider": "openrouter",
+  "model": "google/gemma-4-26b-a4b-it:free",
+  "ok": false,
+  "seconds": 0.08,
+  "error": "HTTP 401: {\"error\":{\"message\":\"Missing Authentication header\",\"code\":401}}",
+  "key_len": 13,
+  "resolved": null,
+  "total_tokens": null
+ },
+ {
+  "provider": "openrouter",
+  "model": "meta-llama/llama-3.3-70b-instruct:free",
+  "ok": false,
+  "seconds": 1.39,
+  "error": "HTTP 401: {\"error\":{\"message\":\"Missing Authentication header\",\"code\":401}}",
+  "key_len": 13,
+  "resolved": null,
+  "total_tokens": null
+ },
+ {
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "ok": false,
+  "seconds": 0.12,
+  "error": "HTTP 404: 404 page not found\n",
+  "key_len": 70,
+  "resolved": null,
+  "total_tokens": null
+ },
+ {
+  "provider": "openai",
+  "model": "gpt-4o-mini",
+  "ok": false,
+  "seconds": 0.33,
+  "error": "HTTP 401: {\n  \"error\": {\n    \"message\": \"Incorrect API key provided: sk-svc..*YPwA. You can find your API key at https://platform.openai.com/account/api-keys.\",\n    \"type\": \"invalid_request_",
+  "key_len": 13,
+  "resolved": null,
+  "total_tokens": null
+ }
+]

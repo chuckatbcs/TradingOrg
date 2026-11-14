@@ -123,3 +123,43 @@ Run ID: c7fe425741e9
 ### Rollback
 - Files are untracked; delete `webapp/static/pipeline*` and re-run `generate_pipeline.py`, or `git checkout firm-on-upstream` for tracked files.
 
+---
+
+## Run 7 Update: 2026-11-13T06-28-00Z-run007
+**Mode**: REPAIR + RELEASE-REVIEW
+**HEAD Commit**: `dfc18f0297b16536112abcadd0ad533393fd8b13` (working-tree candidate verified on live FastAPI server `:8050`)
+
+### Defects Discovered & Closed in Run 7
+| ID | Defect | Root Cause | Fix & Regression Evidence |
+|----|--------|------------|---------------------------|
+| D5 | Fresh `firm.db` crashes `POST /api/firm/review` with `OperationalError: no such table: ablation_snapshots` | `FirmDB._SCHEMA` omitted `ablation_snapshots` | Added `ablation_snapshots` to `_SCHEMA` in `firm/storage/db.py`; verified on clean `tmp_path` in `test_firm_config_and_review_endpoints` |
+| D6 | `run_regime_review()` skipped persisting regime directives to `firm.db` / `TradingMemoryLog` | `inject_lessons_to_memory(lessons)` call dropped in earlier edit | Restored `count = inject_lessons_to_memory(lessons)` + `count += queue_improvements(items)` in `firm/learning/reviewer.py`; verified via `/api/firm/review` + `/api/firm/lessons` |
+| D7 | Pipeline overview & Execution detail showed static `Blocked (0 < 60)` even when `.env` demo override allowed paper execution; safety toggles editable in localStorage | Static snapshot not reconciled with `/api/firm/config`; missing `readonly` lock on safety controls | Hydrated `summaryPaperState` + execution status/blockers from `/api/firm/config`; marked safety keys `readonly: True` (`disabled` in DOM) |
+| D8 | `/docs/*` pages overflowed horizontally (`789px > 764px`) | `.doc-article { overflow: visible }` and header wrap media query at `760px` | Added `overflow-x: auto; max-width: 100%` on `.doc-article`/`pre`/`table` and widened header wrap to `860px`; verified `scrollWidth 756 <= innerWidth 764` on all routes |
+
+### Reproducible Test Matrix (Run 7)
+| Check | Command / Tool | Outcome |
+|-------|----------------|---------|
+| Firm + Webapp + Web unit/integration tests | `.venv/Scripts/python.exe -m pytest tests/test_firm_*.py tests/test_webapp_routes.py tests/test_web_*.py -q` | **83 passed** |
+| JS syntax + template hygiene | `generate_pipeline.py` + `node --check` across 8 pipeline pages + `app.js` | **PASS** (zero `{{`, zero syntax errors) |
+| Python linter | `.venv/Scripts/python.exe -m ruff check firm/storage/db.py firm/learning/reviewer.py webapp/server.py tests/test_webapp_routes.py` | **All checks passed** |
+| Browser E2E: Firm Regime Review | `browser_exec` click `#firm-review-btn` on `http://127.0.0.1:8050/firm` | **PASS** (`Regime: CHOPPY · 1 item(s) recorded`) |
+| Browser E2E: Pipeline Settings `PATCH` | `browser_exec` `/pipeline/discovery` `adx_min` `20 → 24 → reload → reset → 20` | **PASS** (verified against `GET /api/firm/settings`) |
+| Browser E2E: Safety Locks & Layout | `browser_exec` `/pipeline/execution` + `/docs/MODELS.md` + `/docs/OPERATIONS.md` | **PASS** (4 safety controls disabled; zero horizontal overflow on all 7 checked URLs) |
+
+---
+
+## Run 8 Update: 2026-11-13T08-33-00Z-run008
+**Mode**: REPAIR + FULL-INTENT-REMEDIATION + RELEASE-REVIEW
+**HEAD Commit**: `dfc18f0297b16536112abcadd0ad533393fd8b13` (working-tree candidate verified on live `:8050`)
+
+### Defects Discovered & Closed in Run 8
+| ID | Defect | Fix & Regression Evidence |
+|----|--------|---------------------------|
+| `FND-001` | `orders.py:47` / `killswitch.py:67` / `sync.py:17` checked `not FIRM_CONFIG.can_auto_execute()` (`dict` always truthy → fail-open) | `_can_execute_allowed()` checks `gate['allowed']`; verified in `test_firm_exec_guards.py` & `traces/adversarial-after.json` (`evaluate_execution_allowed: false`) |
+| `FND-002` | `alpaca.py:137` `_submit_to_url` wrong `_request` args; `paper_trading_days_count()` missed `paper_mode=paper`; `service.py` double-logged orders | Fixed POST `/v2/orders`, `paper_mode=paper` message check, and single-row execution logging (`test_firm_exec_guards.py`, `test_firm_config.py`) |
+| `FND-003` | `JPM`/`DIS`/`PG` Groq `429` (`8.88s` 7K ITPM) permanently failed (`resume_available=False`) with OpenRouter message | `math.ceil` fractional `retry_after`, sub-30s auto-wait retry, queue cooldown, first-analyst `paused`, Groq ITPM copy + `tool_output_max_chars=950` (`test_web_run_resume.py`, `after-jpm-429-desktop.png`) |
+| `FND-004` | Unescaped `innerHTML` & unsanitized `marked.parse()`, missing security headers, `0.0.0.0` bind in `start-firm.ps1` | `sanitizeHTML()` + `escapeHTML()` in `app.js` & `/docs/*`, security headers middleware, `127.0.0.1` default bind (`test_webapp_routes.py`) |
+| `FND-005` | `FirmDB.list_llm_calls()` missing (`check_llm_budget` failed open); `save_llm_call` unwired | Added `list_llm_calls()`, `RunManager._record_llm_usage()` (isolated for `tmp_path` tests), HTTP `429` budget gate on `/api/analyze` & `/api/firm/queue-screen` |
+| `FND-006`..`FND-010` | `KillSwitch.status()` fields, `scheduler.py` dict join `TypeError`, import-time `signal.signal`, hardcoded paths in `generate_pipeline.py`, 19 `ruff` errors, stuck `in_progress` badge, dark date icon, clipped `/firm` table | All closed & verified (`117 passed`, `0` ruff errors, `vision_analyze` verified `clipped: false` on `after-firm-desktop.png`) |
+

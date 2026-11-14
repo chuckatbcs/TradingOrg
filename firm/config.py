@@ -257,7 +257,7 @@ def paper_trading_days_count() -> int:
     Count paper-executed fills in firm.db.
 
     Returns:
-        int: Number of executions with status=filled and mode=paper.
+        int: Number of executions with status=filled and mode=paper (or paper_mode=paper message).
     """
     from firm.storage.db import FirmDB
     try:
@@ -265,7 +265,11 @@ def paper_trading_days_count() -> int:
         rows = db.list_executions()
         count = 0
         for row in rows:
-            if row.get("status") == "filled" and row.get("mode") == "paper":
+            is_paper = (
+                row.get("mode") == "paper"
+                or "paper_mode=paper" in str(row.get("message") or "")
+            )
+            if row.get("status") == "filled" and is_paper:
                 count += 1
         return count
     except Exception:

@@ -104,3 +104,82 @@ def test_live_blocked_without_flag(monkeypatch):
         m.setattr("firm.config.ablation_positive", lambda: True)
         result2 = cfg.can_auto_execute()
     assert result2["allowed"] is True
+
+
+@pytest.mark.unit
+def test_paper_trading_days_counts_paper_mode_audit_message(tmp_path, monkeypatch):
+    from firm.config import paper_trading_days_count, reload_firm_config
+    from firm.storage.db import FirmDB
+
+    with monkeypatch.context() as m:
+        m.setenv("FIRM_DATA_DIR", str(tmp_path))
+        reload_firm_config()
+        db = FirmDB(db_path=tmp_path / "firm.db")
+        db.save_execution(
+            {
+                "run_id": "r1",
+                "ticker": "AAPL",
+                "side": "buy",
+                "qty": 5,
+                "notional": 1000.0,
+                "order_id": "ord-1",
+                "status": "filled",
+                "message": "paper_mode=paper",
+            }
+        )
+        db.save_execution(
+            {
+                "run_id": "r2",
+                "ticker": "MSFT",
+                "side": "buy",
+                "qty": 2,
+                "notional": 600.0,
+                "order_id": None,
+                "status": "rejected",
+                "message": "paper_mode=paper",
+            }
+        )
+        assert paper_trading_days_count() == 1
+    reload_firm_config()
+
+
+@pytest.mark.unit
+def test_check_llm_budget_blocks_when_daily_cap_reached(tmp_path, monkeypatch):
+    from datetime import datetime
+
+    from firm.config import check_llm_budget, reload_firm_config
+    from firm.storage.db import FirmDB
+
+    with monkeypatch.context() as m:
+        m.setenv("FIRM_DATA_DIR", str(tmp_path))
+        m.setenv("FIRM_LLM_COST_CAP_DAILY", "2.50")
+        reload_firm_config()
+
+        db = FirmDB(db_path=tmp_path / "firm.db")
+        today = datetime.now().strftime("%Y-%m-%d")
+        db.save_llm_call(
+            {
+                "date": today,
+                "model": "qwen/qwen3.8-27b",
+                "tokens_in": 4000,
+                "tokens_out": 800,
+                "cost_usd": 1.25,
+                "run_id": "run-a",
+            }
+        )
+        assert check_llm_budget()["allowed"] is True
+
+        db.save_llm_call(
+            {
+                "date": today,
+                "model": "qwen/qwen3.8-27b",
+                "tokens_in": 5000,
+                "tokens_out": 900,
+                "cost_usd": 1.50,
+                "run_id": "run-b",
+            }
+        )
+        blocked = check_llm_budget()
+        assert blocked["allowed"] is False
+        assert "daily cap exceeded" in (blocked["reason"] or "")
+    reload_firm_config()

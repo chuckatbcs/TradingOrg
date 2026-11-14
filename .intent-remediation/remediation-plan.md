@@ -1,53 +1,23 @@
-# Remediation Plan — TradingOrg Agent Trading Firm
+# Master Remediation Plan (v1) — TradingOrg (`firm-on-upstream`)
 
-## Wave ordering (dependency order)
+## Wave Architecture & Disjoint File Ownership
 
-| Wave | Packages | Focus |
-|---|---|---|
-| **Wave 0 (P0)** | PKG-SEC-001, PKG-TEST-001, PKG-EXEC-001, PKG-SVC-001 | Security guardrail, test suite fix, Alpaca credential validation, persistent scheduler |
-| **Wave 1 (P1)** | PKG-DISC-001, PKG-TEST-002, PKG-KS-001, PKG-REFLECT-001, PKG-COST-001 | Discovery screener, integration test, kill-switch tests, regime review wiring, LLM cost circuit breaker |
-| **Wave 2 (P2)** | PKG-PLAN-001, PKG-IMPL-001 | Ablation vs SPY tracker, improvement task queue |
-| **Wave 3 (P3)** | PKG-ABLATION-001 | Ablation docs + decision log |
+### Wave 0 — P0 Safety Guardrails, Groq 429 Resilience & Web XSS Hardening
+1. **`REM-W0-EXEC`** (`security` · Tier 1) — Covers `FND-001`, `FND-002`, `FND-006`
+   - Fixes `evaluate_execution()` dict-truthiness bypass, `submit_paper_order()` broken HTTP call, duplicate `log_execution()` row, `KillSwitch.status()` fields, `scheduler.py` candidate join `TypeError`, and import-time signal hijacking in `firm/service.py`.
+2. **`REM-W0-RUNS`** (`backend` · Tier 1) — Covers `FND-003`, `FND-010`
+   - Fixes fractional `retry_after` parsing (`8.88s → 9`), bounded sub-minute 429 auto-wait + retry, inter-run queue cooldown, first-analyst (`reports == {}`) `paused` + `resume_available=True`, legacy failed-429 run upgrade on load, halted `agent_status` (`paused`/`failed` instead of `in_progress`), Groq-aware `_format_run_error()`, and Groq ITPM `tool_output_max_chars` cap.
+3. **`REM-W0-WEBSEC`** (`frontend` · Tier 2) — Covers `FND-004`, `FND-010`
+   - Adds `sanitizeHTML()` + `escapeHTML()` across all `app.js` `innerHTML` and `marked.parse()` sinks, parallelizes `refreshFirmDashboard()` via `Promise.allSettled()`, and hardens `scripts/start-firm.ps1` (`FirmDB()` init + `127.0.0.1` loopback bind).
 
-## Dependency chain
-- PKG-SEC-001: none (Tier 1, security)
-- PKG-TEST-001: none (Tier 2, unblocks Phase 4 re-run)
-- PKG-EXEC-001: none (Tier 1, credential validation)
-- PKG-SVC-001: none (Tier 2, enables scheduler-dependent packages)
-- PKG-DISC-001: PKG-EXEC-001 (needs Alpaca client)
-- PKG-TEST-002: PKG-TEST-001 (needs green suite)
-- PKG-KS-001: PKG-TEST-001 (needs green suite)
-- PKG-REFLECT-001: PKG-SVC-001 (needs scheduler)
-- PKG-COST-001: none
-- PKG-PLAN-001: PKG-TEST-001, PKG-SVC-001
-- PKG-IMPL-001: PKG-SVC-001
-- PKG-ABLATION-001: PKG-PLAN-001
+### Wave 1 — P1 LLM Cost Circuit Breaker, Server Security/AEO & Pipeline Portability
+4. **`REM-W1-COST`** (`backend` · Tier 1) — Covers `FND-002`, `FND-004`, `FND-005`, `FND-009`
+   - Fixes `paper_trading_days_count()` for `paper_mode=paper` rows, implements `FirmDB.list_llm_calls()`, wires `RunManager` → `save_llm_call()` and enforces `check_llm_budget()` on `/api/analyze` & `/api/firm/queue-screen`, adds HTTP security headers + `/docs/*` sanitizer + `/robots.txt` + `/llms.txt`.
+5. **`REM-W1-PIPELINE`** (`frontend` · Tier 2) — Covers `FND-006`, `FND-007`, `FND-008`
+   - Replaces hardcoded `C:/Users/cblac/TradingOrg` paths in `generate_pipeline.py`, aligns Monitoring kill-switch state (`ks.new_buy_blocked`), adds `.skip-link`, and regenerates all 8 pipeline HTML pages.
 
-## Parallel execution within waves
-- Wave 0: PKG-SEC-001, PKG-TEST-001, PKG-EXEC-001, PKG-SVC-001 — disjoint files_owned, safe to parallelize
-- Wave 1: PKG-DISC-001, PKG-TEST-002, PKG-KS-001, PKG-REFLECT-001, PKG-COST-001 — disjoint files_owned
-- Wave 2: PKG-PLAN-001, PKG-IMPL-001 — disjoint files_owned
-- Wave 3: PKG-ABLATION-001 — single package
-
-## Gates after each wave
-- Run automated gates: pytest (offline), ruff, smoke_firm_fusion.py
-- Re-run Phase 4 journeys affected by the wave
-- Advance only when all gates pass
-
-## Cross-wave `firm/config.py` sequencing (read before executing waves 0–2)
-Three packages touch `firm/config.py` across waves and must be applied in wave order — each extends, never duplicates:
-
-1. **Wave 0 — PKG-SEC-001** adds `FIRM_MIN_PAPER_DAYS=60`, `FIRM_REQUIRE_POSITIVE_ABLATION`, `paper_trading_days_count()`, `ablation_positive()`, and the live-mode guard in `can_auto_execute()`.
-2. **Wave 1 — PKG-COST-001** adds `llm_cost_cap_daily` and `check_llm_budget()`.
-3. **Wave 2 — PKG-PLAN-001** reads `ablation_positive()` from PKG-SEC-001 (must NOT redefine it) and adds model-tier switcher logic.
-
-Do not merge these packages out of order; later packages assume earlier fields exist.
-
-## Revision notes (post red-team review)
-- PKG-EXEC-001 verification now uses `fused_pass=False` short-circuit — **no Alpaca order is ever placed**.
-- PKG-SVC-001 verification now uses `start_scheduler()`/`stop_scheduler()` import-based check — no `--dry-run` CLI needed.
-- P1-001 testing-loop daily-cycle wiring added to PKG-PLAN-001 (backtest → validate → smoke in the daily cycle).
-- Tier 1 (frontier architect/security): PKG-SEC-001, PKG-EXEC-001 — deep reasoning, financial logic
-- Tier 2 (full-stack builder): PKG-TEST-001, PKG-DISC-001, PKG-TEST-002, PKG-KS-001, PKG-REFLECT-001, PKG-SVC-001, PKG-COST-001
-- Tier 3 (multimodal QA): Phase 4 re-run after each wave
-- Tier 4 (fast recon): PKG-PLAN-001, PKG-IMPL-001, PKG-ABLATION-001
+### Wave 2 — P1/P2/P3 Presets, Dark-UI/WCAG Polish & Strict Lint/CI Hygiene
+6. **`REM-W2-UX`** (`ux_a11y` · Tier 2) — Covers `FND-008`, `FND-009`, `FND-010`
+   - Adds `groq_free_budget` preset to `webapp/model_presets.py`, `<meta description>` + `.skip-link` to `index.html`, and `color-scheme: dark` + `.error` alert box + `.firm-table` layout polish in `style.css`.
+7. **`REM-W2-HYGIENE`** (`infra_cost` · Tier 4) — Covers `FND-007`
+   - Fixes all `ruff` errors across `firm/`, `webapp/`, `generate_pipeline.py`, and owned `tests/`, modernizes `datetime.now(timezone.utc)`, updates `pyproject.toml` `extend-exclude` & `.github/workflows/ci.yml` extras, and updates `HUMAN_TEST_GUIDE.md`.

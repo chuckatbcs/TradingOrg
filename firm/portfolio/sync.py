@@ -14,7 +14,9 @@ logger = logging.getLogger(__name__)
 
 def sync_positions() -> list[dict]:
     """Pull Alpaca positions and persist to firm.db."""
-    if not FIRM_CONFIG.can_auto_execute():
+    gate = FIRM_CONFIG.can_auto_execute()
+    allowed = gate.get("allowed") if isinstance(gate, dict) else bool(gate)
+    if not allowed and not alpaca.validate_credentials():
         logger.debug("Alpaca not configured — skipping position sync")
         return FirmDB().list_positions()
 

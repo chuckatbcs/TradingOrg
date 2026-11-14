@@ -1,0 +1,65 @@
+{
+  "fnd001_repro_after": {
+    "can_auto_execute": {
+      "allowed": false,
+      "reason": "insufficient_paper_days: 0 < 60",
+      "required": [
+        "paper_days >= 60 (current: 0)"
+      ]
+    },
+    "evaluate_execution_allowed": false,
+    "reason": "insufficient_paper_days: 0 < 60"
+  },
+  "security_headers": {
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "referrer-policy": "strict-origin-when-cross-origin"
+  },
+  "killswitch_after": {
+    "new_buy_blocked": false,
+    "blocked": false,
+    "triggered": false,
+    "daily_loss_pct": 0.0,
+    "daily_loss_limit_pct": 3.0,
+    "baseline_equity": null,
+    "last_protection_at": null,
+    "new_buy_block_until": null
+  },
+  "llm_cost_after": {
+    "calls": [
+      {
+        "id": 211,
+        "date": "2026-11-13",
+        "model": "unknown",
+        "tokens_in": 450,
+        "tokens_out": 5,
+        "cost_usd": 0.0,
+        "run_id": "run123"
+      },
+      {
+        "id": 210,
+        "date": "2026-11-13",
+        "model": "unknown",
+        "tokens_in": 450,
+        "tokens_out": 5,
+        "cost_usd": 0.0,
+        "run_id": "run123"
+      },
+      {
+        "id": 209,
+        "date": "2026-11-13",
+        "model": "unknown",
+        "tokens_in": 450,
+        "tokens_out": 5,
+        "cost_usd": 0.0,
+        "run_id": "run123"
+      }
+    ],
+    "total_calls": 3,
+    "total_cost_usd": 0.0,
+    "cap_daily": 10.0,
+    "under_cap": true
+  },
+  "robots_status": 200,
+  "llms_status": 200
+}

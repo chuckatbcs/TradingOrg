@@ -190,27 +190,32 @@
         @keyframes toast-out { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(100px); } }
 
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+        .skip-link { position: absolute; left: -9999px; top: 8px; z-index: 9999; background: var(--accent); color: #fff; padding: 8px 14px; border-radius: var(--radius-sm); font-weight: 600; text-decoration: none; }
+        .skip-link:focus { left: 16px; outline: none; box-shadow: var(--focus-ring); }
+        input, select, textarea { color-scheme: dark; }
     </style>
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <header class="header" role="banner">
         <div class="header-inner">
-            <a href="/static/pipeline.html" class="brand" aria-label="Back to Pipeline Overview">
+            <a href="/pipeline" class="brand" aria-label="Back to Pipeline Overview">
                 <div class="brand-mark">TA</div>
                 <div class="brand-text">
-                    <span class="brand-title">TradingAgents Pipeline</span>
-                    <span class="brand-subtitle">Autonomous Trade Flow</span>
+                    <span class="brand-title">TradingAgents</span>
+                    <span class="brand-subtitle">Autonomous Trading Firm</span>
                 </div>
             </a>
             <nav class="nav" aria-label="Main navigation">
                 <a href="/" class="nav-link">Research</a>
                 <a href="/firm" class="nav-link">Firm Dashboard</a>
-                <a href="/static/pipeline.html" class="nav-link active" aria-current="page">Pipeline</a>
+                <a href="/pipeline" class="nav-link active" aria-current="page">Pipeline</a>
+                <a href="/docs/MODELS.md" class="nav-link">Docs</a>
             </nav>
         </div>
     </header>
 
-    <main class="main" role="main">
+    <main id="main-content" class="main" role="main">
         <div class="page-header">
             <div class="page-title-row">
                 <div class="page-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3V5a3 3 0 0 0-3-3h-4z"></path><path d="M8 14h8"></path><path d="M8 18h8"></path><path d="M8 10h8"></path></svg></div>
@@ -219,7 +224,7 @@
                     <p class="page-subtitle">Multi-agent LLM debate: Fundamentals, Sentiment, Technicals, News → Bull/Bear → Research Manager → Trader → Risk Team.</p>
                 </div>
             </div>
-            <a href="/static/pipeline.html" class="back-btn">
+            <a href="/pipeline" class="back-btn">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><polyline points="12 19 5 12 12 5"></polyline></svg>
                 Back to Pipeline
             </a>
@@ -230,7 +235,7 @@
                 <section class="section">
                     <div class="panel">
                         <h2 class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> Settings</h2>
-                        
+
                 <div class="setting-group">
                     <div class="setting-label">
                         <span class="setting-name">Active Analysts (one per line)</span>
@@ -269,8 +274,8 @@ research</textarea>
                     </div>
                 </section>
 
-                
-                
+
+
             </div>
 
             <div>
@@ -278,7 +283,7 @@ research</textarea>
                     <div class="panel">
                         <h2 class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Live Outputs</h2>
                         <div class="output-grid" id="outputsGrid">
-                            
+
                 <div class="output-item">
                     <div class="output-label">Last Run</div>
                     <div class="output-value empty">—</div>
@@ -296,6 +301,7 @@ research</textarea>
                     <div class="output-value empty">—</div>
                 </div>
                         </div>
+                        <div class="btn-row"><a href="/" class="btn btn-primary" style="text-decoration:none;">Launch Research Run</a></div>
                     </div>
                 </section>
 
@@ -303,8 +309,8 @@ research</textarea>
                     <div class="panel">
                         <h2 class="panel-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> Module Info</h2>
                         <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <div class="info-row"><span class="info-label">Status</span><span class="status-badge idle">Idle</span></div>
-                            <div class="info-row"><span class="info-label">Route</span><code class="info-value" style="font-size: 0.75rem; background: var(--bg); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);">/static/pipeline/analysis.html</code></div>
+                            <div class="info-row"><span class="info-label">Status</span><span id="moduleStatusBadge" class="status-badge idle">Idle</span></div>
+                            <div class="info-row"><span class="info-label">Route</span><code class="info-value" style="font-size: 0.75rem; background: var(--bg); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);">/pipeline/analysis</code></div>
                             <div class="info-row"><span class="info-label">Backend Module</span><code class="info-value" style="font-size: 0.75rem; background: var(--bg); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);">tradingagents/graph/trading_graph.py</code></div>
                             <div class="info-row"><span class="info-label">Config Source</span><code class="info-value" style="font-size: 0.75rem; background: var(--bg); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);">firm/config.py + .env</code></div>
                         </div>
@@ -321,10 +327,39 @@ research</textarea>
         const defaultSettings = {"analysts": {"type": "textarea", "label": "Active Analysts (one per line)", "hint": "Available: market, bull, bear, research, fundamentals, sentiment, technicals, news", "value": "market\nbull\nbear\nresearch"}, "debate_rounds": {"type": "number", "label": "Debate Rounds", "hint": "Number of bull/bear argument cycles (1-10)", "min": 1, "max": 10, "value": 3}, "temperature": {"type": "number", "label": "LLM Temperature", "hint": "Lower = more deterministic (0-1)", "min": 0, "max": 1, "step": 0.1, "value": 0.3}, "max_tokens": {"type": "number", "label": "Max Tokens per Agent", "hint": "Token budget for each agent response (1000-8000)", "min": 1000, "max": 8000, "step": 500, "value": 4000}};
         let currentSettings = Object.assign({}, defaultSettings);
 
-        // Deep merge utility - fixes the shallow merge bug
+        const KEY_TO_BACKEND = {
+            top_n: 'premarket_screen_top_n',
+            universe_mode: 'universe_mode',
+            market_screener_max: 'market_screener_max',
+            adx_min: 'screener_adx_min',
+            rsi_low: 'screener_rsi_low',
+            rsi_high: 'screener_rsi_high',
+            volume_ratio_min: 'screener_volume_ratio_min',
+            fusion_entry_threshold: 'fusion_entry_threshold',
+            quant_min_score: 'quant_min_score',
+            risk_per_trade: 'risk_per_trade',
+            max_position_pct: 'max_position_pct',
+            max_positions: 'max_positions',
+            daily_loss_limit_pct: 'daily_loss_limit_pct'
+        };
+
+        function extractSettingValue(entry) {
+            if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+                if ('value' in entry) return entry.value;
+                if ('checked' in entry) return Boolean(entry.checked);
+            }
+            return entry;
+        }
+
+        function isReadonlyKey(key) {
+            return Boolean(defaultSettings[key] && defaultSettings[key].readonly);
+        }
+
+        // Deep merge utility - fixes the shallow merge bug while preserving readonly safety locks
         function deepMerge(target, source) {
             const result = Object.assign({}, target);
             for (const key of Object.keys(source)) {
+                if (isReadonlyKey(key)) continue;
                 if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key]) &&
                     target[key] && typeof target[key] === 'object' && !Array.isArray(target[key])) {
                     result[key] = deepMerge(target[key], source[key]);
@@ -335,45 +370,222 @@ research</textarea>
             return result;
         }
 
-        function loadSettings() {
+        async function loadSettings() {
             const saved = localStorage.getItem('pipeline_settings_' + moduleId);
             if (saved) {
                 try { currentSettings = deepMerge(defaultSettings, JSON.parse(saved)); } catch (e) {}
             }
+            try {
+                const res = await fetch('/api/firm/settings');
+                if (res.ok) {
+                    const data = await res.json();
+                    const tunables = (data && data.settings) || {};
+                    const ro = (data && data.read_only) || {};
+                    Object.keys(defaultSettings).forEach(localKey => {
+                        const backendKey = KEY_TO_BACKEND[localKey] || localKey;
+                        if (tunables[backendKey] && 'value' in tunables[backendKey]) {
+                            currentSettings[localKey] = tunables[backendKey].value;
+                            const el = document.getElementById('setting_' + localKey);
+                            if (el && tunables[backendKey].editable === false) {
+                                el.disabled = true;
+                                const grp = el.closest('.setting-group');
+                                const hintEl = grp ? grp.querySelector('.setting-hint') : null;
+                                if (hintEl && tunables[backendKey].env_key && !hintEl.dataset.envLocked) {
+                                    hintEl.dataset.envLocked = '1';
+                                    hintEl.innerHTML += ' <span style="color:#fbbf24;font-weight:500;">· Locked by ' + tunables[backendKey].env_key + ' in .env</span>';
+                                }
+                            }
+                        } else if (ro[backendKey] && 'value' in ro[backendKey]) {
+                            currentSettings[localKey] = ro[backendKey].value;
+                        }
+                    });
+                }
+            } catch (_) {}
             renderSettings();
+            hydrateDetailOutputs();
         }
 
         function renderSettings() {
             Object.keys(currentSettings).forEach(key => {
                 const el = document.getElementById('setting_' + key);
                 if (el) {
-                    const val = (currentSettings[key] && typeof currentSettings[key] === 'object' && 'value' in currentSettings[key])
-                        ? currentSettings[key].value : currentSettings[key];
-                    if (el.type === 'checkbox') { el.checked = val; }
+                    const val = extractSettingValue(currentSettings[key]);
+                    if (el.type === 'checkbox') { el.checked = Boolean(val); }
                     else { el.value = val; }
+                    if (isReadonlyKey(key)) { el.disabled = true; }
                 }
             });
         }
 
-        function saveSettings() {
+        async function saveSettings() {
+            const backendPatch = {};
             Object.keys(currentSettings).forEach(key => {
+                if (isReadonlyKey(key)) return;
                 const el = document.getElementById('setting_' + key);
-                if (el) {
-                    if (el.type === 'checkbox') { currentSettings[key] = el.checked; }
-                    else if (el.tagName === 'SELECT') { currentSettings[key] = el.value; }
-                    else if (el.type === 'number') { currentSettings[key] = parseFloat(el.value) || 0; }
-                    else { currentSettings[key] = el.value; }
+                if (el && !el.disabled) {
+                    let val;
+                    if (el.type === 'checkbox') { val = el.checked; }
+                    else if (el.tagName === 'SELECT') { val = el.value; }
+                    else if (el.type === 'number') { val = parseFloat(el.value); if (Number.isNaN(val)) val = 0; }
+                    else { val = el.value; }
+                    currentSettings[key] = val;
+                    if (KEY_TO_BACKEND[key]) {
+                        backendPatch[KEY_TO_BACKEND[key]] = val;
+                    }
                 }
             });
-            localStorage.setItem('pipeline_settings_' + moduleId, JSON.stringify(currentSettings));
-            showToast('Settings saved to browser storage', 'success');
+            const localCopy = {};
+            Object.keys(currentSettings).forEach(k => {
+                if (!isReadonlyKey(k)) localCopy[k] = extractSettingValue(currentSettings[k]);
+            });
+            localStorage.setItem('pipeline_settings_' + moduleId, JSON.stringify(localCopy));
+
+            if (Object.keys(backendPatch).length > 0) {
+                try {
+                    const res = await fetch('/api/firm/settings', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ settings: backendPatch })
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        showToast(err.detail || 'Validation error saving backend settings', 'error');
+                        return;
+                    }
+                    showToast('Settings saved to firm config', 'success');
+                    return;
+                } catch (_) {}
+            }
+            showToast('Settings saved locally', 'success');
         }
 
-        function resetSettings() {
+        async function resetSettings() {
             currentSettings = Object.assign({}, defaultSettings);
-            renderSettings();
             localStorage.removeItem('pipeline_settings_' + moduleId);
+            const defaultPatch = {};
+            Object.keys(defaultSettings).forEach(key => {
+                if (!isReadonlyKey(key) && KEY_TO_BACKEND[key]) {
+                    defaultPatch[KEY_TO_BACKEND[key]] = extractSettingValue(defaultSettings[key]);
+                }
+            });
+            if (Object.keys(defaultPatch).length > 0) {
+                try {
+                    await fetch('/api/firm/settings', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ settings: defaultPatch })
+                    });
+                } catch (_) {}
+            }
+            renderSettings();
             showToast('Settings reset to defaults', 'warning');
+        }
+
+        async function hydrateDetailOutputs() {
+            try {
+                const [cfgRes, regRes, schRes, ksRes, dbRes] = await Promise.all([
+                    fetch('/api/firm/config'),
+                    fetch('/api/firm/regime'),
+                    fetch('/api/firm/scheduler'),
+                    fetch('/api/firm/killswitch'),
+                    fetch('/api/firm/db-stats')
+                ]);
+                const cfg = cfgRes.ok ? await cfgRes.json() : null;
+                const reg = regRes.ok ? await regRes.json() : null;
+                const sch = schRes.ok ? await schRes.json() : null;
+                const ks = ksRes.ok ? await ksRes.json() : null;
+                const db = dbRes.ok ? await dbRes.json() : null;
+                const tables = (db && db.tables) || {};
+                const updates = {};
+                const badge = document.getElementById('moduleStatusBadge');
+                if (moduleId === 'execution' && cfg) {
+                    const allowed = Boolean(cfg.can_execute && cfg.can_execute.allowed);
+                    if (badge) {
+                        badge.className = 'status-badge ' + (allowed ? 'idle' : 'blocked');
+                        badge.textContent = allowed ? 'Paper Ready' : 'Blocked';
+                    }
+                    const blockersSec = document.getElementById('blockersSection');
+                    if (blockersSec && allowed) {
+                        blockersSec.style.display = 'none';
+                    }
+                    currentSettings.trading_mode = cfg.trading_mode || 'paper';
+                    currentSettings.allow_live_auto_execute = Boolean(cfg.allow_live_auto_execute);
+                    currentSettings.min_paper_days = cfg.min_paper_days ?? 60;
+                    currentSettings.require_positive_ablation = Boolean(cfg.require_positive_ablation);
+                    renderSettings();
+                } else if (moduleId === 'reflection') {
+                    if (reg && reg.label) updates['Current Regime'] = reg.label;
+                    if ('lessons' in tables) updates['Lessons Injected'] = String(tables.lessons);
+                    if ('ablation_snapshots' in tables) updates['Ablation Summary'] = tables.ablation_snapshots + ' snapshots';
+                } else if (moduleId === 'monitoring') {
+                    if ('positions' in tables) {
+                        updates['Positions Synced'] = String(tables.positions);
+                        updates['Open Positions'] = String(tables.positions);
+                    }
+                    if (ks) updates['Kill Switch Active'] = (ks.new_buy_blocked || ks.triggered || ks.blocked) ? 'Yes' : 'No';
+                } else if (moduleId === 'planning' && sch) {
+                    updates['Scheduler Status'] = sch.running ? 'Running' : (sch.enabled ? 'Stopped' : 'Disabled');
+                    if (badge) {
+                        badge.className = 'status-badge ' + (sch.running ? 'running' : 'idle');
+                        badge.textContent = sch.running ? 'Running' : 'Idle';
+                    }
+                }
+                document.querySelectorAll('#outputsGrid .output-item').forEach(item => {
+                    const lbl = item.querySelector('.output-label');
+                    const valEl = item.querySelector('.output-value');
+                    if (lbl && valEl && lbl.textContent in updates) {
+                        valEl.textContent = updates[lbl.textContent];
+                        valEl.classList.remove('empty');
+                    }
+                });
+            } catch (_) {}
+        }
+
+        async function runStageAction(action) {
+            try {
+                if (action === 'screen') {
+                    showToast('Running universe screen…', 'info');
+                    const res = await fetch('/api/firm/screen?top_n=' + encodeURIComponent(currentSettings.top_n || 5));
+                    if (!res.ok) throw new Error('Screen failed');
+                    const data = await res.json();
+                    const cands = data.candidates || [];
+                    const updates = {
+                        'Last Run': new Date().toLocaleTimeString(),
+                        'Candidates Found': String(data.passing_count ?? cands.length),
+                        'Top Ticker': cands[0] ? cands[0].ticker + ' (' + cands[0].score + ')' : '—'
+                    };
+                    document.querySelectorAll('#outputsGrid .output-item').forEach(item => {
+                        const lbl = item.querySelector('.output-label');
+                        const valEl = item.querySelector('.output-value');
+                        if (lbl && valEl && lbl.textContent in updates) {
+                            valEl.textContent = updates[lbl.textContent];
+                            valEl.classList.remove('empty');
+                        }
+                    });
+                    showToast('Screened ' + (data.total_screened ?? cands.length) + ' symbols', 'success');
+                } else if (action === 'sync') {
+                    showToast('Syncing paper positions…', 'info');
+                    const res = await fetch('/api/firm/sync', { method: 'POST' });
+                    if (!res.ok) throw new Error('Sync failed');
+                    await hydrateDetailOutputs();
+                    showToast('Positions synced', 'success');
+                } else if (action === 'review') {
+                    showToast('Running regime review…', 'info');
+                    const res = await fetch('/api/firm/review', { method: 'POST' });
+                    if (!res.ok) throw new Error('Regime review failed');
+                    const data = await res.json();
+                    await hydrateDetailOutputs();
+                    showToast('Regime ' + (data.regime || '').toUpperCase() + ' · ' + (data.lessons_injected ?? 0) + ' item(s) recorded', 'success');
+                } else if (action === 'scheduler_start' || action === 'scheduler_stop') {
+                    const ep = action === 'scheduler_start' ? '/api/firm/scheduler/start' : '/api/firm/scheduler/stop';
+                    const res = await fetch(ep, { method: 'POST' });
+                    if (!res.ok) throw new Error('Scheduler call failed');
+                    await hydrateDetailOutputs();
+                    showToast(action === 'scheduler_start' ? 'Scheduler start requested' : 'Scheduler stopped', 'success');
+                }
+            } catch (e) {
+                showToast(e.message || 'Action failed', 'error');
+            }
         }
 
         function showToast(message, type = 'info') {
@@ -392,7 +604,7 @@ research</textarea>
         // Auto-save on change (debounced)
         let saveTimer;
         document.addEventListener('change', (e) => {
-            if (e.target.id && e.target.id.startsWith('setting_')) {
+            if (e.target.id && e.target.id.startsWith('setting_') && !e.target.disabled) {
                 clearTimeout(saveTimer);
                 saveTimer = setTimeout(saveSettings, 800);
             }

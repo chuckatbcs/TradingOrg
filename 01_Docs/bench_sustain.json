@@ -1,0 +1,90 @@
+[
+ {
+  "provider": "omniroute",
+  "model": "pool/reasoning-free",
+  "ok": true,
+  "seconds": 9.99,
+  "completion_tokens": 487,
+  "total_tokens": 805,
+  "tok_per_s": 48.7,
+  "resolved": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/gpt-oss:free",
+  "ok": true,
+  "seconds": 1.02,
+  "completion_tokens": 335,
+  "total_tokens": 500,
+  "tok_per_s": 328.6,
+  "resolved": "openai/gpt-oss-20b",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/gemini:free",
+  "ok": true,
+  "seconds": 6.2,
+  "completion_tokens": 348,
+  "total_tokens": 446,
+  "tok_per_s": 56.2,
+  "resolved": "gemini-3.1-flash-lite",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/gemma:free",
+  "ok": true,
+  "seconds": 3.67,
+  "completion_tokens": 1,
+  "total_tokens": 149,
+  "tok_per_s": 0.3,
+  "resolved": "tinfoil/gemma4-31b",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "pool/fast-free",
+  "ok": true,
+  "seconds": 3.74,
+  "completion_tokens": 250,
+  "total_tokens": 401,
+  "tok_per_s": 66.9,
+  "resolved": "gpt-5.4-mini",
+  "error": null
+ },
+ {
+  "provider": "omniroute",
+  "model": "free/moa:free",
+  "ok": true,
+  "seconds": 4.26,
+  "completion_tokens": 483,
+  "total_tokens": 1081,
+  "tok_per_s": 113.4,
+  "resolved": "agnes-2.5-flash",
+  "error": null
+ },
+ {
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "ok": true,
+  "seconds": 0.62,
+  "completion_tokens": 152,
+  "total_tokens": 317,
+  "tok_per_s": 243.9,
+  "resolved": "openai/gpt-oss-120b",
+  "error": null
+ },
+ {
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
+  "ok": true,
+  "seconds": 0.63,
+  "completion_tokens": 188,
+  "total_tokens": 353,
+  "tok_per_s": 296.5,
+  "resolved": "openai/gpt-oss-20b",
+  "error": null
+ }
+]
