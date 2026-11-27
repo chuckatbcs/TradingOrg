@@ -12,6 +12,8 @@ concurrency:
 jobs:
   test:
     name: tests (py${{ matrix.python-version }})
+    # Public repo: never run fork PR code on the self-hosted PCGamer runner.
+    if: github.event_name != 'pull_request'
     runs-on: [self-hosted, local-windows]
     strategy:
       fail-fast: false
@@ -31,6 +33,8 @@ jobs:
 
   smoke-install:
     name: clean-install smoke
+    # Public repo: never run fork PR code on the self-hosted PCGamer runner.
+    if: github.event_name != 'pull_request'
     runs-on: [self-hosted, local-windows]
     steps:
       - uses: actions/checkout@v4
@@ -47,6 +51,8 @@ jobs:
 
   lint:
     name: ruff (strict, full repo)
+    # Public repo: never run fork PR code on the self-hosted PCGamer runner.
+    if: github.event_name != 'pull_request'
     runs-on: [self-hosted, local-windows]
     steps:
       - name: Keep repository line endings
