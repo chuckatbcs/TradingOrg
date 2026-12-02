@@ -66,4 +66,3 @@ After a merge, every computer must fetch and fast-forward its local `main` befor
 Use repository-relative paths in documentation and scripts. Keep OS-specific behavior in explicit adapters or scripts. Prefer portable commands where possible, and document Windows PowerShell and Linux shell equivalents when setup differs.
 
 Existing repository-specific `AGENTS.md`, security policy, governance, and contribution instructions remain authoritative when they add stricter requirements.
-
